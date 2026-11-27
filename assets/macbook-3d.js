@@ -170,7 +170,7 @@
       alpha: true,
       powerPreference: 'high-performance'
     });
-    let adaptiveDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    let adaptiveDpr = isNarrow() ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
     let slowFrames = 0;
     function governDpr(dt) {
       if (dt > 0.024) slowFrames++;
@@ -1837,7 +1837,7 @@
       camera.fov = isNarrow() ? 50 : 36;
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(adaptiveDpr, window.devicePixelRatio || 1, 1.5));
+      renderer.setPixelRatio(isNarrow() ? 1 : Math.min(adaptiveDpr, window.devicePixelRatio || 1, 1.5));
       renderer.setSize(window.innerWidth, window.innerHeight);
       ScrollTrigger.refresh();
     });

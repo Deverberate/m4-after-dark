@@ -5674,6 +5674,30 @@ html.lenis, html.lenis body { height: auto; }
 /* ==========================================================================
    COMPETITION POLISH: HERO REALITY CTA, 3D SCRUBBER/LOADER, HOST VS M4 AIR
    ========================================================================== */
+.btn--primary-hero {
+  min-height: 52px;
+  padding: 0.95rem 1.75rem;
+  background: var(--rs-accent, #38BDF8);
+  border-color: var(--rs-accent, #38BDF8);
+  color: var(--rs-accent-ink, #050607);
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  box-shadow: 0 0 28px rgba(var(--rs-accent-rgb), 0.38);
+  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), background-color 0.25s ease, filter 0.25s ease;
+}
+
+.btn--primary-hero span {
+  color: var(--rs-accent-ink, #050607);
+}
+
+.btn--primary-hero:hover,
+.btn--primary-hero:focus-visible {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow: 0 8px 34px rgba(var(--rs-accent-rgb), 0.52);
+}
+
 .btn--reality-cta {
   background: rgba(var(--rs-accent-rgb), 0.14);
   border-color: var(--rs-accent, #38BDF8);
@@ -5881,6 +5905,24 @@ html.lenis, html.lenis body { height: auto; }
 }
 
 @media (max-width: 767px) {
+  .arkham-menu,
+  .arkham-prompt {
+    display: none;
+  }
+
+  .hero--arkham-vista {
+    padding-top: 1.4rem;
+  }
+
+  .hero__stats {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+  }
+
+  .marquee--hero {
+    margin-top: 1.75rem;
+  }
+
   .host-versus {
     grid-template-columns: 1fr;
     gap: 1rem;

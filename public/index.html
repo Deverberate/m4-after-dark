@@ -243,6 +243,19 @@
 
           <p class="hero__lede reveal">13.6&#8209;inch MacBook Air M4 · 0&nbsp;dB fanless stealth by day, Batcomputer telemetry after dark.</p>
 
+          <!-- Primary Above-the-Fold CTA -->
+          <div class="hero__actions arkham-actions">
+            <a class="btn btn--primary-hero" href="#teardown-stage">
+              <span>Launch 3D Teardown</span>
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg>
+            </a>
+            <button class="btn btn--reality-cta" id="hero-reality-cta" type="button" aria-pressed="false">
+              <span class="btn--reality-cta__dot" aria-hidden="true"></span>
+              <span class="btn--reality-cta__label">Engage Batcomputer Mode</span>
+              <kbd class="reality-switch__kbd" aria-hidden="true">T</kbd>
+            </button>
+          </div>
+
           <!-- =======================================================
                Arkham City Style Tactical Game Menu
           ======================================================== -->
@@ -297,23 +310,6 @@
               </li>
             </ul>
           </nav>
-
-          <!-- Primary Actions (Retained for Test Selectors & Quick Navigation) -->
-          <div class="hero__actions arkham-actions">
-            <button class="btn btn--reality-cta" id="hero-reality-cta" type="button" aria-pressed="false">
-              <span class="btn--reality-cta__dot" aria-hidden="true"></span>
-              <span class="btn--reality-cta__label">Engage Batcomputer Mode</span>
-              <kbd class="reality-switch__kbd" aria-hidden="true">T</kbd>
-            </button>
-            <a class="btn btn--solid" href="#silicon">
-              <span>Explore the Silicon</span>
-              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg>
-            </a>
-            <a class="btn btn--ghost" href="#specs">
-              <span>Read the Spec Sheet</span>
-              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg>
-            </a>
-          </div>
 
           <div class="arkham-prompt reveal" aria-hidden="true">
             <span class="arkham-prompt__key">INTERACT</span>
@@ -565,8 +561,8 @@
           <div class="machine__body">
             <p class="machine__lede reveal">10&#8209;core CPU, 10&#8209;core ray&#8209;tracing GPU, and 120&nbsp;GB/s unified memory inside a 1.24&nbsp;kg fanless aluminum shell.</p>
 
-            <ul class="machine__list">
-              <li class="machine__item reveal" data-tap-reveal tabindex="0" role="button" aria-expanded="false">
+            <div class="machine__list">
+              <div class="machine__item reveal" data-tap-reveal tabindex="0" role="button" aria-expanded="false">
                 <span class="machine__no" aria-hidden="true">01</span>
                 <div class="machine__content">
                   <div class="machine__head-row">
@@ -575,8 +571,8 @@
                   </div>
                   <div class="reveal-drawer"><div class="reveal-drawer__in"><p>13.6&#8209;inch Liquid Retina (2560&nbsp;&times;&nbsp;1664, 224&nbsp;ppi, 500&nbsp;nits, P3 wide color, True Tone).</p></div></div>
                 </div>
-              </li>
-              <li class="machine__item reveal" data-tap-reveal tabindex="0" role="button" aria-expanded="false">
+              </div>
+              <div class="machine__item reveal" data-tap-reveal tabindex="0" role="button" aria-expanded="false">
                 <span class="machine__no" aria-hidden="true">02</span>
                 <div class="machine__content">
                   <div class="machine__head-row">
@@ -585,8 +581,8 @@
                   </div>
                   <div class="reveal-drawer"><div class="reveal-drawer__in"><p>Up to 18&nbsp;hours battery with zero moving parts—silent stealth by day, Batcomputer CAD telemetry after dark.</p></div></div>
                 </div>
-              </li>
-              <li class="machine__item reveal" data-tap-reveal tabindex="0" role="button" aria-expanded="false">
+              </div>
+              <div class="machine__item reveal" data-tap-reveal tabindex="0" role="button" aria-expanded="false">
                 <span class="machine__no" aria-hidden="true">03</span>
                 <div class="machine__content">
                   <div class="machine__head-row">
@@ -595,8 +591,8 @@
                   </div>
                   <div class="reveal-drawer"><div class="reveal-drawer__in"><p>Two Thunderbolt 4 ports at 40&nbsp;Gb/s, MagSafe 3, and dual 6K external display support with lid open.</p></div></div>
                 </div>
-              </li>
-              <li class="machine__item reveal" data-tap-reveal tabindex="0" role="button" aria-expanded="false">
+              </div>
+              <div class="machine__item reveal" data-tap-reveal tabindex="0" role="button" aria-expanded="false">
                 <span class="machine__no" aria-hidden="true">04</span>
                 <div class="machine__content">
                   <div class="machine__head-row">
@@ -605,8 +601,8 @@
                   </div>
                   <div class="reveal-drawer"><div class="reveal-drawer__in"><p>12&nbsp;MP Center Stage camera with Desk View, four&#8209;speaker Spatial Audio, and three&#8209;mic array.</p></div></div>
                 </div>
-              </li>
-            </ul>
+              </div>
+            </div>
 
             <blockquote class="pull reveal">
               <p>“The city doesn’t sleep. Neither does Sub&#8209;Level 04.”</p>
