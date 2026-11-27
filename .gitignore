@@ -1,0 +1,6 @@
+.DS_Store
+node_modules/
+test-results/
+playwright-report/
+Documents 2
+Documents 2.pub

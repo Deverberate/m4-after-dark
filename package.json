@@ -1,0 +1,16 @@
+{
+  "name": "batman-motiondesign",
+  "version": "1.0.0",
+  "description": "M4 After Dark — Batman-themed 13.6\" MacBook Air M4 concept study",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.1",
+    "@playwright/test": "^1.49.1"
+  }
+}
