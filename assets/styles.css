@@ -4987,7 +4987,7 @@ body {
   font-family: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
   font-size: 0.70rem;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: none;
   cursor: pointer;
   user-select: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.1s ease;
@@ -5004,44 +5004,80 @@ body {
   transform: translateY(1px);
 }
 
+.reality-switch__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.reality-switch__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  transition: color 0.2s ease, opacity 0.2s ease, text-shadow 0.2s ease;
+}
+
 .reality-switch__led {
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background-color: var(--rs-accent);
-  box-shadow: 0 0 8px var(--rs-accent);
   flex-shrink: 0;
+  transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
 }
 
-html[data-theme="batcomputer"] .reality-switch__led {
-  animation: waynePulse 1.3s ease-in-out infinite;
+/* Apple Mode Active */
+html:not([data-theme="batcomputer"]) .reality-switch__led--apple {
+  display: inline-block;
+  background-color: #38BDF8;
+  box-shadow: 0 0 8px #38BDF8, 0 0 14px rgba(56, 189, 248, 0.45);
+  animation: ledActivate 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.reality-switch__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.32rem;
-}
-
-.reality-switch__sep {
-  opacity: 0.4;
+html:not([data-theme="batcomputer"]) .reality-switch__led--bat {
+  display: none;
 }
 
 html:not([data-theme="batcomputer"]) .reality-switch__state[data-state="apple"] {
   color: #38BDF8;
   font-weight: 600;
+  opacity: 1;
 }
+
 html:not([data-theme="batcomputer"]) .reality-switch__state[data-state="batcomputer"] {
+  color: #E5E7EB;
   opacity: 0.45;
+  font-weight: 400;
+}
+
+/* Batcomputer Mode Active */
+html[data-theme="batcomputer"] .reality-switch__led--apple {
+  display: none;
+}
+
+html[data-theme="batcomputer"] .reality-switch__led--bat {
+  display: inline-block;
+  background-color: var(--rs-accent, #FF2A2A);
+  box-shadow: 0 0 8px var(--rs-accent, #FF2A2A), 0 0 14px rgba(255, 42, 42, 0.6);
+  animation: waynePulse 1.3s ease-in-out infinite, ledActivate 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 html[data-theme="batcomputer"] .reality-switch__state[data-state="batcomputer"] {
-  color: #FF2A2A;
+  color: var(--rs-accent, #FF2A2A);
   font-weight: 700;
+  opacity: 1;
   text-shadow: 0 0 8px rgba(255, 42, 42, 0.55);
 }
+
 html[data-theme="batcomputer"] .reality-switch__state[data-state="apple"] {
+  color: #E5E7EB;
   opacity: 0.42;
+  font-weight: 400;
+}
+
+.reality-switch__sep {
+  opacity: 0.35;
+  margin: 0 0.12rem;
+  color: var(--ice-muted);
 }
 
 .reality-switch__kbd {
@@ -5053,6 +5089,21 @@ html[data-theme="batcomputer"] .reality-switch__state[data-state="apple"] {
   font-size: 0.65rem;
   line-height: 1.2;
   color: var(--rs-accent);
+}
+
+@keyframes ledActivate {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 /* ---------- Batcomputer Tactical Light Selector ---------- */

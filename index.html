@@ -191,14 +191,19 @@
           aria-pressed="false"
           title="Switch Mode [T]"
         >
-          <span class="reality-switch__led" aria-hidden="true"></span>
           <span class="sr-only">Switch reality mode: </span>
           <span class="reality-switch__label">
-            <span class="reality-switch__state" data-state="apple">APPLE</span>
-            <span class="reality-switch__sep">//</span>
-            <span class="reality-switch__state" data-state="batcomputer">BAT</span>
+            <span class="reality-switch__state reality-switch__state--apple" data-state="apple">
+              <span class="reality-switch__led reality-switch__led--apple" aria-hidden="true"></span>
+              <span class="reality-switch__text">Apple</span>
+            </span>
+            <span class="reality-switch__sep" aria-hidden="true">|</span>
+            <span class="reality-switch__state reality-switch__state--bat" data-state="batcomputer">
+              <span class="reality-switch__led reality-switch__led--bat" aria-hidden="true"></span>
+              <span class="reality-switch__text">Bat</span>
+            </span>
           </span>
-          <kbd class="reality-switch__kbd">T</kbd>
+          <kbd class="reality-switch__kbd" aria-hidden="true">T</kbd>
         </button>
         <button class="btn btn--ghost header__audio" id="audio-toggle" data-audio-toggle type="button" aria-pressed="false" aria-label="Audio off, unmute tactical sound">
           <span class="hud-audio-btn__label">Audio: Off</span>
