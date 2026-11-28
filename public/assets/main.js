@@ -109,11 +109,14 @@
         this.masterGain.connect(this.ctx.destination);
         this.initialized = true;
 
+        const mutedByDefault = window.M4_CONFIG && window.M4_CONFIG.audio
+          ? window.M4_CONFIG.audio.mutedByDefault !== false
+          : true;
         const stored = localStorage.getItem(this.storageKey);
         const reducedMotion = prefersReducedMotion();
 
-        // Muted by default; strictly disabled under reduced motion
-        this.enabled = (!reducedMotion && stored === 'true');
+        // Muted by default per config; strictly disabled under reduced motion
+        this.enabled = (!reducedMotion && !mutedByDefault && stored === 'true');
         this.syncUI();
       } catch (e) {
         console.warn('Web Audio init failed', e);
@@ -430,17 +433,22 @@
     }
 
     syncUI() {
-      const toggles = document.querySelectorAll('#audio-toggle, [data-audio-toggle], .hud-audio-btn');
+      const toggles = document.querySelectorAll('#audio-toggle, [data-audio-toggle], .hud-audio-btn, .header__audio, .footer__audio');
       const indicators = document.querySelectorAll('#telemetry-audio-ind, #telemetry-audio-status');
+      const labelText = this.enabled ? 'Audio: On' : 'Audio: Off';
+      const ariaLabel = this.enabled
+        ? 'Audio on, mute tactical sound'
+        : 'Audio off, unmute tactical sound';
 
       toggles.forEach((btn) => {
         btn.setAttribute('aria-pressed', String(this.enabled));
+        btn.setAttribute('aria-label', ariaLabel);
         const lbl = btn.querySelector('.hud-audio-btn__label, .telemetry-audio-btn__label');
-        if (lbl) lbl.textContent = this.enabled ? 'Audio: On' : 'Audio: Off';
+        if (lbl) lbl.textContent = labelText;
       });
 
       indicators.forEach((ind) => {
-        ind.textContent = this.enabled ? 'Audio: On' : 'Audio: Off';
+        ind.textContent = labelText;
       });
 
       window.dispatchEvent(new CustomEvent('audiostatechange', { detail: { enabled: this.enabled } }));
@@ -449,6 +457,7 @@
 
   const wayneAudio = new WayneAudioManager();
   window.wayneAudio = wayneAudio;
+  wayneAudio.syncUI();
 
   const onFirstInteraction = () => {
     wayneAudio.init();
@@ -545,8 +554,34 @@
   const main = document.getElementById('main');
   const footer = document.querySelector('.site-footer');
   let menuOpen = false;
+  let navPlaceholder = null;
+  let navRestoreTimer = 0;
 
   const menuMedia = window.matchMedia('(min-width: 981px)');
+
+  const portalNavToBody = () => {
+    if (!nav) return;
+    if (navRestoreTimer) {
+      window.clearTimeout(navRestoreTimer);
+      navRestoreTimer = 0;
+    }
+    if (!navPlaceholder) {
+      navPlaceholder = document.createComment('site-nav-placeholder');
+    }
+    if (nav.parentNode && nav.parentNode !== document.body) {
+      nav.parentNode.insertBefore(navPlaceholder, nav);
+      document.body.appendChild(nav);
+      void nav.offsetWidth;
+    }
+  };
+
+  const restoreNavToHeader = () => {
+    if (!nav || !navPlaceholder || !navPlaceholder.parentNode) return;
+    if (nav.parentNode === document.body) {
+      navPlaceholder.parentNode.insertBefore(nav, navPlaceholder);
+      navPlaceholder.parentNode.removeChild(navPlaceholder);
+    }
+  };
 
   const focusableInNav = () => {
     if (!nav) return [];
@@ -581,6 +616,7 @@
 
   function openMenu() {
     if (!nav || !menuToggle) return;
+    portalNavToBody();
     menuOpen = true;
     root.classList.add('nav-open');
     menuToggle.setAttribute('aria-expanded', 'true');
@@ -604,12 +640,26 @@
     if (footer) footer.inert = false;
     document.removeEventListener('keydown', onMenuKeydown);
     if (restoreFocus) menuToggle.focus();
+    if (menuMedia.matches || prefersReducedMotion()) {
+      restoreNavToHeader();
+    } else {
+      navRestoreTimer = window.setTimeout(() => {
+        navRestoreTimer = 0;
+        if (!menuOpen) restoreNavToHeader();
+      }, 520);
+    }
   }
 
   if (menuToggle && nav) {
     menuToggle.addEventListener('click', () => {
       if (menuOpen) closeMenu();
       else openMenu();
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!menuOpen) return;
+      if (nav.contains(event.target) || menuToggle.contains(event.target)) return;
+      closeMenu({ restoreFocus: false });
     });
 
     nav.querySelectorAll('a').forEach((link) => {
@@ -634,7 +684,10 @@
     });
 
     const onMenuMediaChange = (event) => {
-      if (event.matches && menuOpen) closeMenu({ restoreFocus: false });
+      if (event.matches) {
+        if (menuOpen) closeMenu({ restoreFocus: false });
+        restoreNavToHeader();
+      }
     };
 
     if (menuMedia.addEventListener) menuMedia.addEventListener('change', onMenuMediaChange);
@@ -754,7 +807,13 @@
     try {
       // 1. Sync workload radios & result card
       workloadInputs.forEach((input) => {
-        input.checked = input.value === weightKey;
+        const isMatch = input.value === weightKey;
+        input.checked = isMatch;
+        if (isMatch) {
+          input.setAttribute('checked', 'checked');
+        } else {
+          input.removeAttribute('checked');
+        }
       });
       if (fitName) fitName.textContent = fit.name;
       if (fitModel) fitModel.textContent = fit.model;
@@ -845,23 +904,41 @@
       });
     });
 
-    let initialWorkload = null;
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const requested = params.get('workload');
-      if (requested && Object.prototype.hasOwnProperty.call(fits, requested)) {
-        initialWorkload = requested;
-      }
-    } catch {
-      initialWorkload = null;
-    }
+    const syncInitialWorkloadFromUrl = () => {
+      try {
+        const requested = new URLSearchParams(window.location.search).get('workload');
+        if (requested && Object.prototype.hasOwnProperty.call(fits, requested)) {
+          const targetRadio = workloadInputs.find((input) => input.value === requested);
+          if (targetRadio) {
+            workloadInputs.forEach((input) => {
+              const isMatch = input === targetRadio;
+              input.checked = isMatch;
+              if (isMatch) {
+                input.setAttribute('checked', 'checked');
+              } else {
+                input.removeAttribute('checked');
+              }
+            });
+            selectHardwareProfile(requested, { userInitiated: false, syncUrl: false });
+            isSyncingProfile = true;
+            try {
+              targetRadio.dispatchEvent(new Event('change', { bubbles: true }));
+            } finally {
+              isSyncingProfile = false;
+            }
+            return true;
+          }
+        }
+      } catch {}
+      return false;
+    };
 
-    if (initialWorkload) {
-      selectHardwareProfile(initialWorkload, { userInitiated: false, syncUrl: false });
-    } else {
+    if (!syncInitialWorkloadFromUrl()) {
       const checked = workloadInputs.find((input) => input.checked);
       selectHardwareProfile(checked ? checked.value : 'everyday', { userInitiated: false, syncUrl: false });
     }
+
+    document.addEventListener('DOMContentLoaded', syncInitialWorkloadFromUrl, { once: true });
 
     if (window.M4Router) {
       window.M4Router.on((route) => {
@@ -1637,11 +1714,13 @@
     const isVisible = footerRect.top < window.innerHeight && footerRect.bottom > 0;
     if (!isVisible && !footerIsIntersecting) {
       hudTray.style.transform = '';
+      hudTray.classList.remove('hud-tray--open-down');
       return;
     }
     const overlap = Math.max(0, window.innerHeight - footerRect.top);
     if (overlap <= 0) {
       hudTray.style.transform = '';
+      hudTray.classList.remove('hud-tray--open-down');
       return;
     }
     const headerRect = header ? header.getBoundingClientRect() : { height: 84, bottom: 84 };
@@ -1652,6 +1731,8 @@
     const topClearanceMax = Math.max(0, window.innerHeight - trayHeight - bottomMargin - (headerRect.bottom + 16));
     const safeOverlap = Math.min(overlap + 16, maxTranslate, topClearanceMax);
     hudTray.style.transform = `translate3d(0, -${Math.round(safeOverlap)}px, 0)`;
+    const trayRect = hudTray.getBoundingClientRect();
+    hudTray.classList.toggle('hud-tray--open-down', trayRect.top < window.innerHeight * 0.45);
   };
 
   if (hudTray && footerElement && 'IntersectionObserver' in window) {
@@ -1830,52 +1911,40 @@
   });
 
   /* ----------------------------------------------------------------------
-     Wayne Applied Sciences — Acoustic Terminal (Soundtrack Drawer & Engine)
-     Cinematic background themes on loop via YouTube IFrame API + 32-ch FFT
+     Wayne Applied Sciences — Acoustic Terminal (Original Web Audio Ambience)
+     Zero external samples: pure procedural oscillators, noise, IR reverb, FFT
   ---------------------------------------------------------------------- */
-  const SOUNDTRACKS = [
+  const AMBIENCE_PRESETS = [
     {
-      id: 'arkham',
-      title: 'Arkham City Main Theme',
-      artist: 'Nick Arundel & Ron Fish · Batman: Arkham City',
-      ytId: 'SXKrsJZWqK0',
-      tempo: 72,
-      sub: 'DEFAULT'
+      id: 'shell',
+      title: 'SUB-LEVEL 04 // FANLESS DRONE',
+      artist: '55 Hz + 82.5 Hz · Low-Pass Noise Bed',
+      tempo: 50
     },
     {
-      id: 'batfleck',
-      title: 'A Beautiful Lie',
-      artist: 'Hans Zimmer & Junkie XL · Batfleck',
-      ytId: 'jioG6eFBiew',
-      tempo: 60,
-      sub: 'BvS'
+      id: 'screen',
+      title: 'XDR // CRYSTALLINE FIELD',
+      artist: '900 Hz Shimmer Pad · Detuned Harmonics',
+      tempo: 66
     },
     {
-      id: 'battinson',
-      title: 'The Batman Theme',
-      artist: 'Michael Giacchino · Battinson',
-      ytId: '_WEonvtesdc',
-      tempo: 80,
-      sub: '2022'
+      id: 'exploded',
+      title: 'M4 DIE // TEARDOWN PULSE',
+      artist: '1.2 s Sub-Bass Pulse · Radar Ticks',
+      tempo: 50
     },
     {
-      id: 'batbale',
-      title: 'Molossus / Dark Knight Theme',
-      artist: 'Hans Zimmer & J.N. Howard · Batbale',
-      ytId: 'iGx5a1ifSDs',
-      tempo: 110,
-      sub: 'TRILOGY'
+      id: 'edge',
+      title: 'EDGE // TELEMETRY PINGS',
+      artist: 'Stereo Telemetry Pings · High Cutoff',
+      tempo: 78
     }
   ];
 
-  let ytPlayer = null;
-  let isPlayerReady = false;
   let currentTrackIndex = 0;
-  let isSoundtrackPlaying = false;
-  let soundtrackVolume = 40;
-  let isSoundtrackMuted = false;
-  let pendingSoundtrackPlay = false;
-  let userGestureReceived = false;
+  let isAmbienceActive = false;
+  let ambienceVolume = 0.4;
+  let isAmbienceMuted = false;
 
   const triggerEl = document.getElementById('soundtrack-trigger');
   const drawerEl = document.getElementById('soundtrack-drawer');
@@ -1893,150 +1962,539 @@
   const trackCards = document.querySelectorAll('.soundtrack-track-card');
   const visualizerCanvas = document.getElementById('soundtrack-canvas');
 
-  // Lazy-load YouTube IFrame API only when the user opens Soundstage or plays audio
-  // (eliminates ~500 KiB unused JS and third-party cookies on initial page load)
-  let ytApiRequested = false;
-  function ensureYouTubeAPI() {
-    if (window.YT && window.YT.Player) {
-      initSoundtrackPlayer();
-      return;
+  class WayneAmbienceEngine {
+    constructor() {
+      this.ctx = null;
+      this.masterGain = null;
+      this.modeFilter = null;
+      this.compressor = null;
+      this.analyser = null;
+      this.reverbConvolver = null;
+      this.reverbSend = null;
+      this.delayNode = null;
+      this.delayFeedback = null;
+      this.noiseBuffer = null;
+      this.irBuffer = null;
+      this.activeNodes = [];
+      this.turbineOsc = null;
+      this.turbineGain = null;
+      this.turbineFilter = null;
+      this.presetId = 'shell';
+      this.mode = this.readMode();
+      this.playing = false;
+      this.volume = 0.4;
+      this.muted = false;
+      this.schedulerTimer = 0;
+      this.nextTickTime = 0;
+      this.nextPulseTime = 0;
+      this.nextAlertTime = 0;
+      this.tickStep = 0;
     }
-    if (ytApiRequested) return;
-    ytApiRequested = true;
-    const prevYTReady = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
-      if (typeof prevYTReady === 'function') prevYTReady();
-      initSoundtrackPlayer();
-    };
-    const tag = document.createElement('script');
-    tag.src = 'https://www.youtube.com/iframe_api';
-    tag.async = true;
-    const firstScript = document.getElementsByTagName('script')[0];
-    if (firstScript && firstScript.parentNode) {
-      firstScript.parentNode.insertBefore(tag, firstScript);
-    } else {
-      document.head.appendChild(tag);
+
+    readMode() {
+      if (window.M4Router && window.M4Router.route && window.M4Router.route.mode) {
+        return window.M4Router.route.mode === 'batcomputer' ? 'batcomputer' : 'apple';
+      }
+      if (window.macbookBridge && typeof window.macbookBridge.getState === 'function') {
+        const m = window.macbookBridge.getState().mode;
+        if (m === 'batcomputer' || m === 'apple') return m;
+      }
+      return root.getAttribute('data-theme') === 'batcomputer' ? 'batcomputer' : 'apple';
     }
-  }
 
-  function initSoundtrackPlayer() {
-    const container = document.getElementById('yt-soundtrack-player');
-    if (!container || ytPlayer) return;
+    ensureGraph() {
+      if (!wayneAudio.initialized) wayneAudio.init();
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!this.ctx) {
+        this.ctx = wayneAudio.ctx || (AudioCtx ? new AudioCtx() : null);
+      }
+      if (!this.ctx) return false;
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
 
-    try {
-      ytPlayer = new window.YT.Player('yt-soundtrack-player', {
-        host: 'https://www.youtube-nocookie.com',
-        height: '180',
-        width: '320',
-        videoId: SOUNDTRACKS[currentTrackIndex].ytId,
-        playerVars: {
-          autoplay: 0,
-          controls: 0,
-          disablekb: 1,
-          fs: 0,
-          loop: 1,
-          playlist: SOUNDTRACKS[currentTrackIndex].ytId,
-          modestbranding: 1,
-          rel: 0,
-          playsinline: 1,
-          enablejsapi: 1,
-          origin: window.location.origin || undefined
-        },
-        events: {
-          onReady: (event) => {
-            isPlayerReady = true;
-            try {
-              event.target.setVolume(soundtrackVolume);
-            } catch (e) {}
-            if (pendingSoundtrackPlay) {
-              pendingSoundtrackPlay = false;
-              playCurrentSoundtrack();
-            }
-          },
-          onStateChange: (event) => {
-            const state = event.data;
-            const YTState = window.YT ? window.YT.PlayerState : {};
-            if (state === (YTState.PLAYING !== undefined ? YTState.PLAYING : 1)) {
-              isSoundtrackPlaying = true;
-              syncSoundtrackUI(true);
-            } else if (state === (YTState.ENDED !== undefined ? YTState.ENDED : 0)) {
-              // Ensure continuous loop
-              try {
-                ytPlayer.seekTo(0);
-                ytPlayer.playVideo();
-              } catch (e) {}
-            } else if (state === (YTState.PAUSED !== undefined ? YTState.PAUSED : 2)) {
-              isSoundtrackPlaying = false;
-              syncSoundtrackUI(false);
-            }
-          },
-          onError: (event) => {
-            console.warn('YouTube Player Event Notice:', event.data);
+      if (!this.masterGain) {
+        const ctx = this.ctx;
+        this.masterGain = ctx.createGain();
+        this.masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+
+        this.modeFilter = ctx.createBiquadFilter();
+        this.modeFilter.type = 'lowpass';
+        this.modeFilter.frequency.setValueAtTime(this.mode === 'batcomputer' ? 680 : 12000, ctx.currentTime);
+        this.modeFilter.Q.setValueAtTime(0.7, ctx.currentTime);
+
+        this.compressor = ctx.createDynamicsCompressor();
+        this.compressor.threshold.setValueAtTime(-18, ctx.currentTime);
+        this.compressor.knee.setValueAtTime(24, ctx.currentTime);
+        this.compressor.ratio.setValueAtTime(4, ctx.currentTime);
+        this.compressor.attack.setValueAtTime(0.005, ctx.currentTime);
+        this.compressor.release.setValueAtTime(0.25, ctx.currentTime);
+
+        this.analyser = ctx.createAnalyser();
+        this.analyser.fftSize = 128;
+        this.analyser.smoothingTimeConstant = 0.78;
+
+        this.masterGain.connect(this.modeFilter);
+        this.modeFilter.connect(this.compressor);
+        this.compressor.connect(this.analyser);
+        this.analyser.connect(ctx.destination);
+
+        // Runtime-generated pink-brown noise buffer (created once and reused)
+        const noiseLen = Math.floor(ctx.sampleRate * 2.5);
+        this.noiseBuffer = ctx.createBuffer(2, noiseLen, ctx.sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = this.noiseBuffer.getChannelData(ch);
+          let last = 0;
+          for (let i = 0; i < noiseLen; i++) {
+            const white = Math.random() * 2 - 1;
+            last = (last + 0.03 * white) / 1.03;
+            data[i] = last * 3.0;
           }
         }
+
+        // Runtime-generated impulse response buffer for reverb (no downloads)
+        const irLen = Math.floor(ctx.sampleRate * 1.8);
+        this.irBuffer = ctx.createBuffer(2, irLen, ctx.sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const chData = this.irBuffer.getChannelData(ch);
+          for (let i = 0; i < irLen; i++) {
+            const env = Math.pow(1 - i / irLen, 2.8);
+            chData[i] = (Math.random() * 2 - 1) * env * 0.45;
+          }
+        }
+
+        this.reverbConvolver = ctx.createConvolver();
+        this.reverbConvolver.buffer = this.irBuffer;
+        this.reverbSend = ctx.createGain();
+        this.reverbSend.gain.setValueAtTime(0.28, ctx.currentTime);
+        this.reverbSend.connect(this.reverbConvolver);
+        this.reverbConvolver.connect(this.masterGain);
+
+        this.delayNode = ctx.createDelay(1.0);
+        this.delayNode.delayTime.setValueAtTime(0.36, ctx.currentTime);
+        this.delayFeedback = ctx.createGain();
+        this.delayFeedback.gain.setValueAtTime(0.26, ctx.currentTime);
+        const delayOut = ctx.createGain();
+        delayOut.gain.setValueAtTime(0.24, ctx.currentTime);
+        this.delayNode.connect(this.delayFeedback);
+        this.delayFeedback.connect(this.delayNode);
+        this.delayNode.connect(delayOut);
+        delayOut.connect(this.masterGain);
+        delayOut.connect(this.reverbSend);
+      }
+
+      return true;
+    }
+
+    clearNodes() {
+      if (this.schedulerTimer) {
+        clearTimeout(this.schedulerTimer);
+        this.schedulerTimer = 0;
+      }
+      this.activeNodes.forEach((node) => {
+        try {
+          if (typeof node.stop === 'function') node.stop();
+        } catch {}
+        try {
+          if (typeof node.disconnect === 'function') node.disconnect();
+        } catch {}
       });
-    } catch (err) {
-      console.warn('YT.Player initialization deferred', err);
+      this.activeNodes = [];
+      this.turbineOsc = null;
+      this.turbineGain = null;
+      this.turbineFilter = null;
+    }
+
+    syncMasterGain() {
+      if (!this.ctx || !this.masterGain) return;
+      const now = this.ctx.currentTime;
+      const target = this.playing && !this.muted ? Math.max(0.0001, this.volume * 0.52) : 0.0001;
+      this.masterGain.gain.cancelScheduledValues(now);
+      this.masterGain.gain.setTargetAtTime(target, now, 0.06);
+    }
+
+    applyBatcomputerLayer() {
+      if (!this.ctx || !this.playing) return;
+      const now = this.ctx.currentTime;
+      const isBat = this.mode === 'batcomputer';
+      if (this.modeFilter) {
+        const cutoff = isBat ? 640 : 12000;
+        this.modeFilter.frequency.setTargetAtTime(cutoff, now, 0.12);
+      }
+      if (this.turbineGain && this.turbineOsc) {
+        const rpm = window.macbookBridge && typeof window.macbookBridge.getState === 'function'
+          ? (window.macbookBridge.getState().turbineRpm || 1850)
+          : (isBat ? 5400 : 1850);
+        const whineFreq = 88 + ((rpm - 1850) / 3550) * 140;
+        this.turbineOsc.frequency.setTargetAtTime(Math.max(70, Math.min(280, whineFreq)), now, 0.15);
+        this.turbineGain.gain.setTargetAtTime(isBat ? 0.055 : 0.0001, now, 0.15);
+      }
+    }
+
+    scheduleNote(freq, startTime, dur, gainVal, type = 'sine', pan = 0, sendWet = true) {
+      if (!this.ctx || !this.playing) return;
+      const ctx = this.ctx;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, startTime);
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(gainVal, startTime + Math.min(0.02, dur * 0.2));
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+
+      if (typeof ctx.createStereoPanner === 'function') {
+        const panner = ctx.createStereoPanner();
+        panner.pan.setValueAtTime(pan, startTime);
+        osc.connect(gain);
+        gain.connect(panner);
+        panner.connect(this.masterGain);
+        if (sendWet && this.reverbSend) panner.connect(this.reverbSend);
+        if (sendWet && this.delayNode) panner.connect(this.delayNode);
+      } else {
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        if (sendWet && this.reverbSend) gain.connect(this.reverbSend);
+      }
+
+      osc.start(startTime);
+      osc.stop(startTime + dur + 0.04);
+    }
+
+    scheduleSubPulse(startTime, baseFreq, endFreq, dur, gainVal) {
+      if (!this.ctx || !this.playing) return;
+      const ctx = this.ctx;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(baseFreq, startTime);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, startTime + dur);
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(gainVal, startTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(startTime);
+      osc.stop(startTime + dur + 0.04);
+    }
+
+    runLookaheadScheduler() {
+      if (!this.playing || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const lookahead = now + 0.25;
+
+      // Preset-specific lookahead events
+      if (this.presetId === 'screen') {
+        while (this.nextTickTime < lookahead) {
+          const freqs = [2640, 3520, 1980, 2970];
+          const f = freqs[this.tickStep % freqs.length];
+          const pan = ((this.tickStep % 2) === 0 ? -0.35 : 0.35);
+          this.scheduleNote(f, this.nextTickTime, 0.24, 0.028, 'sine', pan, true);
+          this.tickStep++;
+          this.nextTickTime += 1.45;
+        }
+      } else if (this.presetId === 'exploded') {
+        while (this.nextPulseTime < lookahead) {
+          this.scheduleSubPulse(this.nextPulseTime, 58, 36, 0.45, 0.22);
+          this.nextPulseTime += 1.2;
+        }
+        while (this.nextTickTime < lookahead) {
+          const isSweep = (this.tickStep % 4) === 2;
+          if (isSweep) {
+            // Faint radar sweep feel
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            const f = this.ctx.createBiquadFilter();
+            f.type = 'bandpass';
+            f.frequency.setValueAtTime(420, this.nextTickTime);
+            f.frequency.exponentialRampToValueAtTime(980, this.nextTickTime + 0.22);
+            f.Q.setValueAtTime(2.5, this.nextTickTime);
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(420, this.nextTickTime);
+            osc.frequency.exponentialRampToValueAtTime(920, this.nextTickTime + 0.22);
+            g.gain.setValueAtTime(0.0001, this.nextTickTime);
+            g.gain.linearRampToValueAtTime(0.045, this.nextTickTime + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.0001, this.nextTickTime + 0.25);
+            osc.connect(f);
+            f.connect(g);
+            g.connect(this.masterGain);
+            if (this.reverbSend) g.connect(this.reverbSend);
+            osc.start(this.nextTickTime);
+            osc.stop(this.nextTickTime + 0.28);
+          } else {
+            const mf = (this.tickStep % 2) === 0 ? 1480 : 2210;
+            this.scheduleNote(mf, this.nextTickTime, 0.07, 0.032, 'triangle', -0.2, true);
+          }
+          this.tickStep++;
+          this.nextTickTime += 0.6;
+        }
+      } else if (this.presetId === 'edge') {
+        while (this.nextTickTime < lookahead) {
+          const pings = [1320, 1760, 2093, 1568];
+          const panSeq = [-0.55, 0.55, -0.35, 0.45];
+          const pf = pings[this.tickStep % pings.length];
+          const pan = panSeq[this.tickStep % panSeq.length];
+          this.scheduleNote(pf, this.nextTickTime, 0.28, 0.042, 'sine', pan, true);
+          this.tickStep++;
+          this.nextTickTime += 0.85;
+        }
+      }
+
+      // Batcomputer subtle red-alert sub-pulse + RPM whine tracking
+      if (this.mode === 'batcomputer') {
+        while (this.nextAlertTime < lookahead) {
+          this.scheduleSubPulse(this.nextAlertTime, 76, 44, 0.35, 0.14);
+          this.nextAlertTime += 2.4;
+        }
+        this.applyBatcomputerLayer();
+      }
+
+      this.schedulerTimer = setTimeout(() => this.runLookaheadScheduler(), 180);
+    }
+
+    startAmbience(presetId) {
+      const id = AMBIENCE_PRESETS.some((p) => p.id === presetId) ? presetId : (AMBIENCE_PRESETS[currentTrackIndex]?.id || 'shell');
+      if (!this.ensureGraph()) return false;
+      this.clearNodes();
+      this.presetId = id;
+      this.playing = true;
+
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+
+      // Helper to register nodes for clean stop/cleanup
+      const track = (node) => {
+        this.activeNodes.push(node);
+        return node;
+      };
+
+      // Continuous low-level turbine layer (modulated by batcomputer mode & turbineRpm)
+      this.turbineOsc = track(ctx.createOscillator());
+      this.turbineOsc.type = 'triangle';
+      this.turbineFilter = track(ctx.createBiquadFilter());
+      this.turbineFilter.type = 'bandpass';
+      this.turbineFilter.frequency.setValueAtTime(180, now);
+      this.turbineFilter.Q.setValueAtTime(3.2, now);
+      this.turbineGain = track(ctx.createGain());
+      this.turbineGain.gain.setValueAtTime(0.0001, now);
+      this.turbineOsc.connect(this.turbineFilter);
+      this.turbineFilter.connect(this.turbineGain);
+      this.turbineGain.connect(this.masterGain);
+      this.turbineOsc.start(now);
+
+      // Shared procedural noise bed
+      const noiseSrc = track(ctx.createBufferSource());
+      noiseSrc.buffer = this.noiseBuffer;
+      noiseSrc.loop = true;
+
+      const noiseFilter = track(ctx.createBiquadFilter());
+      const noiseGain = track(ctx.createGain());
+
+      if (id === 'shell') {
+        // 1. Sub-Level 04 // Fanless Drone: ~55 Hz + 82.5 Hz + ~320 Hz LP noise bed
+        noiseFilter.type = 'lowpass';
+        noiseFilter.frequency.setValueAtTime(320, now);
+        noiseFilter.Q.setValueAtTime(0.9, now);
+        noiseGain.gain.setValueAtTime(0.16, now);
+
+        const lfo = track(ctx.createOscillator());
+        const lfoGain = track(ctx.createGain());
+        lfo.frequency.setValueAtTime(0.07, now);
+        lfoGain.gain.setValueAtTime(55, now);
+        lfo.connect(lfoGain);
+        lfoGain.connect(noiseFilter.frequency);
+        lfo.start(now);
+
+        const osc1 = track(ctx.createOscillator());
+        const g1 = track(ctx.createGain());
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(55, now);
+        g1.gain.setValueAtTime(0.14, now);
+        osc1.connect(g1);
+        g1.connect(this.masterGain);
+        osc1.start(now);
+
+        const osc2 = track(ctx.createOscillator());
+        const g2 = track(ctx.createGain());
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(82.5, now);
+        g2.gain.setValueAtTime(0.06, now);
+        osc2.connect(g2);
+        g2.connect(this.masterGain);
+        if (this.reverbSend) g2.connect(this.reverbSend);
+        osc2.start(now);
+      } else if (id === 'screen') {
+        // 2. XDR // Crystalline Field: raised pad (~900 Hz), LFO sweep, detuned shimmer
+        noiseFilter.type = 'lowpass';
+        noiseFilter.frequency.setValueAtTime(900, now);
+        noiseFilter.Q.setValueAtTime(1.1, now);
+        noiseGain.gain.setValueAtTime(0.11, now);
+
+        const padFilter = track(ctx.createBiquadFilter());
+        padFilter.type = 'lowpass';
+        padFilter.frequency.setValueAtTime(900, now);
+        padFilter.Q.setValueAtTime(1.4, now);
+
+        const lfo = track(ctx.createOscillator());
+        const lfoGain = track(ctx.createGain());
+        lfo.frequency.setValueAtTime(0.12, now);
+        lfoGain.gain.setValueAtTime(340, now);
+        lfo.connect(lfoGain);
+        lfoGain.connect(padFilter.frequency);
+        lfo.start(now);
+
+        const padBus = track(ctx.createGain());
+        padBus.gain.setValueAtTime(0.12, now);
+        padBus.connect(padFilter);
+        padFilter.connect(this.masterGain);
+        if (this.reverbSend) padFilter.connect(this.reverbSend);
+
+        [
+          { f: 110, detune: 0, type: 'sine', g: 0.5 },
+          { f: 164.81, detune: 0, type: 'triangle', g: 0.32 },
+          { f: 220, detune: 5, type: 'sine', g: 0.25 },
+          { f: 220, detune: -6, type: 'sine', g: 0.25 }
+        ].forEach((voice) => {
+          const osc = track(ctx.createOscillator());
+          const vg = track(ctx.createGain());
+          osc.type = voice.type;
+          osc.frequency.setValueAtTime(voice.f, now);
+          osc.detune.setValueAtTime(voice.detune, now);
+          vg.gain.setValueAtTime(voice.g, now);
+          osc.connect(vg);
+          vg.connect(padBus);
+          osc.start(now);
+        });
+      } else if (id === 'exploded') {
+        // 3. M4 Die // Teardown Pulse: 1.2s sub pulse + radar sweep + metallic ticks
+        noiseFilter.type = 'lowpass';
+        noiseFilter.frequency.setValueAtTime(420, now);
+        noiseFilter.Q.setValueAtTime(1.0, now);
+        noiseGain.gain.setValueAtTime(0.14, now);
+
+        const bedOsc = track(ctx.createOscillator());
+        const bedGain = track(ctx.createGain());
+        bedOsc.type = 'sine';
+        bedOsc.frequency.setValueAtTime(65.4, now);
+        bedGain.gain.setValueAtTime(0.08, now);
+        bedOsc.connect(bedGain);
+        bedGain.connect(this.masterGain);
+        bedOsc.start(now);
+      } else {
+        // 4. Edge // Telemetry Pings: higher cutoff minimal bed + sparse stereo pings
+        noiseFilter.type = 'bandpass';
+        noiseFilter.frequency.setValueAtTime(1400, now);
+        noiseFilter.Q.setValueAtTime(0.8, now);
+        noiseGain.gain.setValueAtTime(0.045, now);
+
+        const thinOsc = track(ctx.createOscillator());
+        const thinGain = track(ctx.createGain());
+        thinOsc.type = 'sine';
+        thinOsc.frequency.setValueAtTime(220, now);
+        thinGain.gain.setValueAtTime(0.03, now);
+        thinOsc.connect(thinGain);
+        thinGain.connect(this.masterGain);
+        if (this.reverbSend) thinGain.connect(this.reverbSend);
+        thinOsc.start(now);
+      }
+
+      noiseSrc.connect(noiseFilter);
+      noiseFilter.connect(noiseGain);
+      noiseGain.connect(this.masterGain);
+      noiseSrc.start(now);
+
+      this.nextTickTime = now + 0.05;
+      this.nextPulseTime = now + 0.05;
+      this.nextAlertTime = now + 0.4;
+      this.tickStep = 0;
+
+      this.applyBatcomputerLayer();
+      this.syncMasterGain();
+      this.runLookaheadScheduler();
+      return true;
+    }
+
+    stopAmbience() {
+      this.playing = false;
+      this.syncMasterGain();
+      this.clearNodes();
+    }
+
+    setAmbienceVolume(value) {
+      const v = Number(value);
+      this.volume = isNaN(v) ? 0.4 : Math.max(0, Math.min(1, v));
+      this.syncMasterGain();
+    }
+
+    setAmbienceMuted(muted) {
+      this.muted = Boolean(muted);
+      this.syncMasterGain();
+    }
+
+    setAmbienceMode(mode) {
+      this.mode = mode === 'batcomputer' ? 'batcomputer' : 'apple';
+      this.applyBatcomputerLayer();
+    }
+
+    isAmbiencePlaying() {
+      return this.playing;
+    }
+
+    getAnalyser() {
+      return this.analyser;
     }
   }
 
-  function syncSoundtrackUI(playing) {
+  const wayneAmbience = new WayneAmbienceEngine();
+  window.wayneAmbience = wayneAmbience;
+  // Also extend window.wayneAudio with ambience methods
+  wayneAudio.startAmbience = (presetId) => wayneAmbience.startAmbience(presetId);
+  wayneAudio.stopAmbience = () => wayneAmbience.stopAmbience();
+  wayneAudio.setAmbienceVolume = (val) => wayneAmbience.setAmbienceVolume(val);
+  wayneAudio.setAmbienceMuted = (muted) => wayneAmbience.setAmbienceMuted(muted);
+  wayneAudio.setAmbienceMode = (mode) => wayneAmbience.setAmbienceMode(mode);
+  wayneAudio.isAmbiencePlaying = () => wayneAmbience.isAmbiencePlaying();
+  wayneAudio.getAnalyser = () => wayneAmbience.getAnalyser();
+
+  function syncAmbienceUI(playing) {
+    isAmbienceActive = playing;
     if (playBtn) {
       const iconPlay = playBtn.querySelector('.icon-play');
       const iconPause = playBtn.querySelector('.icon-pause');
       if (iconPlay) iconPlay.style.display = playing ? 'none' : 'block';
       if (iconPause) iconPause.style.display = playing ? 'block' : 'none';
-      playBtn.setAttribute('aria-label', playing ? 'Pause soundtrack' : 'Play soundtrack');
+      playBtn.setAttribute('aria-label', playing ? 'Pause ambience' : 'Play ambience');
     }
 
     if (drawerEl) drawerEl.classList.toggle('is-playing', playing);
     if (triggerEl) triggerEl.classList.toggle('is-playing', playing);
-    if (eqStateEl) eqStateEl.textContent = playing ? 'TRANSMITTING' : 'STANDBY';
+    if (eqStateEl) eqStateEl.textContent = playing ? 'SYNTHESIZING' : 'STANDBY';
   }
 
-  function playCurrentSoundtrack() {
-    if (window.wayneAudio && !window.wayneAudio.isEnabled()) {
-      return;
-    }
-    if (!isPlayerReady || !ytPlayer || typeof ytPlayer.playVideo !== 'function') {
-      pendingSoundtrackPlay = true;
-      ensureYouTubeAPI();
-      return;
-    }
-    try {
-      ytPlayer.setVolume(soundtrackVolume);
-      if (isSoundtrackMuted) {
-        ytPlayer.mute();
-      } else {
-        ytPlayer.unMute();
-      }
-      ytPlayer.playVideo();
-      isSoundtrackPlaying = true;
-      syncSoundtrackUI(true);
-    } catch (e) {
-      console.warn('Error starting soundtrack playback', e);
-    }
+  function startCurrentAmbience() {
+    const preset = AMBIENCE_PRESETS[currentTrackIndex] || AMBIENCE_PRESETS[0];
+    wayneAmbience.setAmbienceMode(wayneAmbience.readMode());
+    wayneAmbience.setAmbienceVolume(ambienceVolume);
+    wayneAmbience.setAmbienceMuted(isAmbienceMuted);
+    const ok = wayneAmbience.startAmbience(preset.id);
+    syncAmbienceUI(ok);
   }
 
-  function pauseCurrentSoundtrack() {
-    pendingSoundtrackPlay = false;
-    if (isPlayerReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
-      try {
-        ytPlayer.pauseVideo();
-      } catch (e) {}
-    }
-    isSoundtrackPlaying = false;
-    syncSoundtrackUI(false);
+  function stopCurrentAmbience() {
+    wayneAmbience.stopAmbience();
+    syncAmbienceUI(false);
   }
 
-  function loadSoundtrack(index, autoPlay = true) {
-    if (index < 0) index = SOUNDTRACKS.length - 1;
-    if (index >= SOUNDTRACKS.length) index = 0;
+  function selectAmbiencePreset(index, autoPlay = true) {
+    if (index < 0) index = AMBIENCE_PRESETS.length - 1;
+    if (index >= AMBIENCE_PRESETS.length) index = 0;
     currentTrackIndex = index;
-    const track = SOUNDTRACKS[index];
+    const preset = AMBIENCE_PRESETS[index];
 
-    if (currentTitleEl) currentTitleEl.textContent = track.title;
-    if (currentArtistEl) currentArtistEl.textContent = track.artist;
+    if (currentTitleEl) currentTitleEl.textContent = preset.title;
+    if (currentArtistEl) currentArtistEl.textContent = preset.artist;
 
     trackCards.forEach((card, idx) => {
       const isActive = idx === index;
@@ -2044,45 +2502,10 @@
       card.setAttribute('aria-checked', String(isActive));
     });
 
-    if (isPlayerReady && ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
-      try {
-        if (autoPlay) {
-          ytPlayer.loadVideoById({
-            videoId: track.ytId,
-            startSeconds: 0
-          });
-          isSoundtrackPlaying = true;
-          syncSoundtrackUI(true);
-        } else {
-          ytPlayer.cueVideoById({
-            videoId: track.ytId,
-            startSeconds: 0
-          });
-        }
-      } catch (e) {
-        console.warn('Error switching soundtrack', e);
-      }
-    } else if (autoPlay) {
-      pendingSoundtrackPlay = true;
-      ensureYouTubeAPI();
+    if (autoPlay) {
+      startCurrentAmbience();
     }
   }
-
-  // Autoplay on first user interaction gesture (complying with browser autoplay policy)
-  const triggerAutoplayOnGesture = () => {
-    if (userGestureReceived) return;
-    userGestureReceived = true;
-    ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((evt) => {
-      window.removeEventListener(evt, triggerAutoplayOnGesture);
-    });
-    if (window.wayneAudio && window.wayneAudio.isEnabled()) {
-      playCurrentSoundtrack();
-    }
-  };
-
-  ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((evt) => {
-    window.addEventListener(evt, triggerAutoplayOnGesture, { passive: true, once: true });
-  });
 
   // Drawer Open / Close / Accessibility (Smooth CSS Transform, zero display:none snap)
   if (drawerEl && !drawerEl.classList.contains('is-open')) {
@@ -2093,7 +2516,6 @@
 
   function openSoundtrackDrawer() {
     if (!drawerEl || !backdropEl || !triggerEl) return;
-    ensureYouTubeAPI();
     drawerEl.removeAttribute('hidden');
     drawerEl.inert = false;
     drawerEl.classList.add('is-open');
@@ -2103,13 +2525,6 @@
     wayneAudio.play('chirp');
     triggerHaptic('medium');
     syncVisualizerLoop();
-
-    if (!isSoundtrackPlaying && !userGestureReceived) {
-      userGestureReceived = true;
-      if (window.wayneAudio && window.wayneAudio.isEnabled()) {
-        playCurrentSoundtrack();
-      }
-    }
 
     if (closeBtn) closeBtn.focus({ preventScroll: true });
   }
@@ -2129,7 +2544,6 @@
 
   if (triggerEl) {
     triggerEl.addEventListener('click', () => {
-      userGestureReceived = true;
       const isOpen = drawerEl && drawerEl.classList.contains('is-open');
       if (isOpen) closeSoundtrackDrawer();
       else openSoundtrackDrawer();
@@ -2145,26 +2559,38 @@
     }
   });
 
-  // Sync with global audio state (e.g. #audio-toggle Audio: Off / Audio: On)
+  // Sync with global audio state and Batcomputer reality mode
   window.addEventListener('audiostatechange', (e) => {
     if (e && e.detail && e.detail.enabled === false) {
-      pauseCurrentSoundtrack();
+      stopCurrentAmbience();
     }
   });
 
-  // Transport Controls
+  window.addEventListener('realityModeChange', (e) => {
+    const mode = e && e.detail && e.detail.mode ? e.detail.mode : wayneAmbience.readMode();
+    wayneAmbience.setAmbienceMode(mode);
+  });
+
+  if (window.M4Router) {
+    window.M4Router.on((route) => {
+      if (route && route.mode) {
+        wayneAmbience.setAmbienceMode(route.mode);
+      }
+    });
+  }
+
+  // Transport Controls (explicit user action only)
   if (playBtn) {
     playBtn.addEventListener('click', () => {
-      userGestureReceived = true;
-      if (isSoundtrackPlaying) {
-        pauseCurrentSoundtrack();
+      if (isAmbienceActive) {
+        stopCurrentAmbience();
         wayneAudio.play('click');
         triggerHaptic(14);
       } else {
         if (!wayneAudio.isEnabled()) {
           wayneAudio.toggle();
         }
-        playCurrentSoundtrack();
+        startCurrentAmbience();
         wayneAudio.play('click');
         triggerHaptic(14);
       }
@@ -2173,31 +2599,28 @@
 
   if (prevBtn) {
     prevBtn.addEventListener('click', () => {
-      userGestureReceived = true;
       if (!wayneAudio.isEnabled()) wayneAudio.toggle();
       wayneAudio.play('click');
       triggerHaptic(12);
-      loadSoundtrack(currentTrackIndex - 1, true);
+      selectAmbiencePreset(currentTrackIndex - 1, true);
     });
   }
 
   if (nextBtn) {
     nextBtn.addEventListener('click', () => {
-      userGestureReceived = true;
       if (!wayneAudio.isEnabled()) wayneAudio.toggle();
       wayneAudio.play('click');
       triggerHaptic(12);
-      loadSoundtrack(currentTrackIndex + 1, true);
+      selectAmbiencePreset(currentTrackIndex + 1, true);
     });
   }
 
   trackCards.forEach((card, index) => {
     card.addEventListener('click', () => {
-      userGestureReceived = true;
       if (!wayneAudio.isEnabled()) wayneAudio.toggle();
       wayneAudio.play('click');
       triggerHaptic(12);
-      loadSoundtrack(index, true);
+      selectAmbiencePreset(index, true);
     });
   });
 
@@ -2205,58 +2628,55 @@
   if (volumeSlider) {
     volumeSlider.addEventListener('input', (e) => {
       const val = parseInt(e.target.value, 10);
-      soundtrackVolume = isNaN(val) ? 40 : Math.max(0, Math.min(100, val));
-      if (volumeValEl) volumeValEl.textContent = `${soundtrackVolume}%`;
+      const pct = isNaN(val) ? 40 : Math.max(0, Math.min(100, val));
+      ambienceVolume = pct / 100;
+      if (volumeValEl) volumeValEl.textContent = `${pct}%`;
 
-      if (isSoundtrackMuted && soundtrackVolume > 0) {
-        isSoundtrackMuted = false;
-        if (volumeMuteBtn) volumeMuteBtn.classList.remove('is-muted');
-        if (isPlayerReady && ytPlayer && typeof ytPlayer.unMute === 'function') {
-          try { ytPlayer.unMute(); } catch (err) {}
+      if (isAmbienceMuted && pct > 0) {
+        isAmbienceMuted = false;
+        if (volumeMuteBtn) {
+          volumeMuteBtn.classList.remove('is-muted');
+          volumeMuteBtn.setAttribute('aria-label', 'Mute ambience');
         }
+        wayneAmbience.setAmbienceMuted(false);
       }
 
-      if (isPlayerReady && ytPlayer && typeof ytPlayer.setVolume === 'function') {
-        try { ytPlayer.setVolume(soundtrackVolume); } catch (err) {}
-      }
+      wayneAmbience.setAmbienceVolume(ambienceVolume);
     });
   }
 
   if (volumeMuteBtn) {
     volumeMuteBtn.addEventListener('click', () => {
-      isSoundtrackMuted = !isSoundtrackMuted;
+      isAmbienceMuted = !isAmbienceMuted;
       wayneAudio.play('click');
       triggerHaptic(12);
 
-      if (isSoundtrackMuted) {
+      if (isAmbienceMuted) {
         volumeMuteBtn.classList.add('is-muted');
-        volumeMuteBtn.setAttribute('aria-label', 'Unmute soundtrack');
+        volumeMuteBtn.setAttribute('aria-label', 'Unmute ambience');
         if (volumeValEl) volumeValEl.textContent = 'MUTED';
-        if (isPlayerReady && ytPlayer && typeof ytPlayer.mute === 'function') {
-          try { ytPlayer.mute(); } catch (err) {}
-        }
+        wayneAmbience.setAmbienceMuted(true);
       } else {
         volumeMuteBtn.classList.remove('is-muted');
-        volumeMuteBtn.setAttribute('aria-label', 'Mute soundtrack');
-        if (volumeValEl) volumeValEl.textContent = `${soundtrackVolume}%`;
-        if (isPlayerReady && ytPlayer && typeof ytPlayer.unMute === 'function') {
-          try {
-            ytPlayer.unMute();
-            ytPlayer.setVolume(soundtrackVolume);
-          } catch (err) {}
-        }
+        volumeMuteBtn.setAttribute('aria-label', 'Mute ambience');
+        if (volumeValEl) volumeValEl.textContent = `${Math.round(ambienceVolume * 100)}%`;
+        wayneAmbience.setAmbienceMuted(false);
+        wayneAmbience.setAmbienceVolume(ambienceVolume);
       }
     });
   }
 
   /* ----------------------------------------------------------------------
      Wayne Applied Sciences — 32-Bar Acoustic Spectrum & Oscilloscope
+     Driven by live Web Audio AnalyserNode frequency & time-domain data
   ---------------------------------------------------------------------- */
   if (visualizerCanvas && visualizerCanvas.getContext) {
     const vCtx = visualizerCanvas.getContext('2d');
     const NUM_BARS = 32;
     const barHeights = new Float32Array(NUM_BARS);
     const peakCaps = new Float32Array(NUM_BARS);
+    let freqData = null;
+    let timeData = null;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const displayW = 340;
@@ -2276,14 +2696,19 @@
 
     const drawVisualizerFrame = (timestamp) => {
       const elapsed = (timestamp - vStartTime) / 1000;
-      const track = SOUNDTRACKS[currentTrackIndex];
-      const tempo = track ? track.tempo : 72;
-      const beatPeriod = 60 / tempo;
-      const beatPhase = (elapsed / beatPeriod) % 1;
+      const analyser = wayneAmbience.getAnalyser();
+      if (analyser && isAmbienceActive) {
+        if (!freqData || freqData.length !== analyser.frequencyBinCount) {
+          freqData = new Uint8Array(analyser.frequencyBinCount);
+          timeData = new Uint8Array(analyser.fftSize);
+        }
+        analyser.getByteFrequencyData(freqData);
+        analyser.getByteTimeDomainData(timeData);
+      }
 
       vCtx.clearRect(0, 0, displayW, displayH);
 
-      const volMult = isSoundtrackMuted ? 0 : (soundtrackVolume / 100);
+      const volMult = isAmbienceMuted ? 0 : ambienceVolume;
       const isMotionActive = motionEnabled && !prefersReducedMotion();
       const isBatTheme = root.getAttribute('data-theme') === 'batcomputer';
       const peakHex = isBatTheme ? '#FF2A2A' : '#38BDF8';
@@ -2292,30 +2717,18 @@
       for (let i = 0; i < NUM_BARS; i++) {
         let targetEnergy = 0;
 
-        if (isSoundtrackPlaying && isMotionActive && volMult > 0) {
-          if (i < 8) {
-            const kick = Math.pow(Math.max(0, 1 - 3.2 * beatPhase), 2);
-            const sub = Math.sin(elapsed * 4.5 + i * 0.4) * 0.25 + 0.35;
-            targetEnergy = (kick * 0.7 + sub * 0.3) * (0.8 + 0.2 * Math.sin(i * 0.8));
-          } else if (i < 22) {
-            const swell = (Math.sin(elapsed * 2.4 + i * 0.5) * Math.cos(elapsed * 1.2 - i * 0.3) * 0.5 + 0.5);
-            const harmonic = Math.sin(elapsed * 5.0 + i * 0.7) * 0.15;
-            targetEnergy = (swell + harmonic) * 0.75;
-          } else {
-            const flutter = Math.sin(elapsed * 7.5 + i * 1.2) * 0.3 + 0.35;
-            const noise = ((Math.sin(elapsed * 23 + i * 17) * 43758.5453) % 1) * 0.15;
-            targetEnergy = (flutter + noise) * 0.6;
-          }
-
-          targetEnergy = Math.max(0.04, Math.min(1, targetEnergy * volMult));
+        if (isAmbienceActive && isMotionActive && volMult > 0 && freqData) {
+          const binIdx = Math.min(freqData.length - 1, Math.floor((i / NUM_BARS) * freqData.length * 0.75));
+          const rawVal = freqData[binIdx] / 255;
+          targetEnergy = Math.max(0.05, Math.min(1, rawVal * 1.35 + 0.04));
         } else if (isMotionActive) {
-          targetEnergy = (Math.sin(elapsed * 1.5 + i * 0.25) * 0.04 + 0.06);
+          targetEnergy = Math.sin(elapsed * 1.5 + i * 0.25) * 0.03 + 0.05;
         } else {
-          targetEnergy = 0.08 + 0.12 * Math.sin((i / NUM_BARS) * Math.PI);
+          targetEnergy = 0.06 + 0.08 * Math.sin((i / NUM_BARS) * Math.PI);
         }
 
         const targetH = Math.max(2, targetEnergy * 56);
-        barHeights[i] = barHeights[i] * 0.78 + targetH * 0.22;
+        barHeights[i] = barHeights[i] * 0.72 + targetH * 0.28;
 
         if (barHeights[i] >= peakCaps[i]) {
           peakCaps[i] = barHeights[i];
@@ -2346,18 +2759,17 @@
 
       for (let x = 0; x <= totalW; x += 3) {
         let oscOffset = 0;
-        if (isSoundtrackPlaying && isMotionActive && volMult > 0) {
-          oscOffset = (
-            Math.sin(x * 0.06 + elapsed * 6) * 3.5 +
-            Math.cos(x * 0.12 - elapsed * 3) * 2.0
-          ) * volMult;
+        if (isAmbienceActive && isMotionActive && volMult > 0 && timeData) {
+          const sampleIdx = Math.min(timeData.length - 1, Math.floor((x / totalW) * timeData.length));
+          const normalized = (timeData[sampleIdx] - 128) / 128;
+          oscOffset = normalized * 12;
         } else if (isMotionActive) {
           oscOffset = Math.sin(x * 0.03 + elapsed * 1.2) * 0.8;
         }
         vCtx.lineTo(startX + x, waveY + oscOffset);
       }
 
-      vCtx.strokeStyle = isSoundtrackPlaying ? waveActiveColor : 'rgba(230, 237, 241, 0.2)';
+      vCtx.strokeStyle = isAmbienceActive ? waveActiveColor : 'rgba(230, 237, 241, 0.2)';
       vCtx.lineWidth = 1.2;
       vCtx.stroke();
     };
@@ -2558,29 +2970,48 @@
       }
     };
 
+    let lastVfxDrawMs = 0;
+    let vfxPausedByStage = false;
+
     const renderArkhamVFX = (timestamp) => {
       vfxRaf = 0;
-      if (document.hidden || !motionEnabled || prefersReducedMotion()) return;
+      if (document.hidden || !motionEnabled || prefersReducedMotion() || vfxPausedByStage) return;
+      if (cWidth < 768 && timestamp - lastVfxDrawMs < 32) {
+        vfxRaf = requestAnimationFrame(renderArkhamVFX);
+        return;
+      }
+      lastVfxDrawMs = timestamp;
       drawArkhamVFXFrame(timestamp);
       vfxRaf = requestAnimationFrame(renderArkhamVFX);
     };
 
     const syncArkhamVFX = () => {
-      if (!document.hidden && motionEnabled && !prefersReducedMotion()) {
+      if (!document.hidden && motionEnabled && !prefersReducedMotion() && !vfxPausedByStage) {
         if (!vfxRaf) vfxRaf = requestAnimationFrame(renderArkhamVFX);
       } else {
         if (vfxRaf) {
           cancelAnimationFrame(vfxRaf);
           vfxRaf = 0;
         }
-        if (!document.hidden) drawArkhamVFXFrame(performance.now());
+        if (!document.hidden && !vfxPausedByStage) drawArkhamVFXFrame(performance.now());
       }
     };
+
+    const stageElForVfx = document.getElementById('teardown-stage');
+    if (stageElForVfx && 'IntersectionObserver' in window) {
+      new IntersectionObserver(
+        (entries) => {
+          vfxPausedByStage = entries.some((entry) => entry.isIntersecting);
+          syncArkhamVFX();
+        },
+        { threshold: 0.05 }
+      ).observe(stageElForVfx);
+    }
 
     document.addEventListener('visibilitychange', syncArkhamVFX);
     window.addEventListener('motionchange', syncArkhamVFX);
     window.addEventListener('realityModeChange', () => {
-      if (!vfxRaf && !document.hidden) drawArkhamVFXFrame(performance.now());
+      if (!vfxRaf && !document.hidden && !vfxPausedByStage) drawArkhamVFXFrame(performance.now());
     });
     syncArkhamVFX();
   }
@@ -2631,19 +3062,13 @@
         setTimeout(() => item.classList.remove('is-glitching'), 280);
       });
 
-      // Click: trigger tactical chime, haptic, and auto-engage soundtrack!
+      // Click: trigger tactical chime and haptic
       item.addEventListener('click', () => {
         wayneAudio.play('chirp');
         triggerHaptic(16);
 
         arkhamMenuItems.forEach((m) => m.classList.remove('is-active'));
         item.classList.add('is-active');
-
-        // Engage background soundtrack if not playing
-        if (!isSoundtrackPlaying) {
-          userGestureReceived = true;
-          playCurrentSoundtrack();
-        }
       });
     });
 

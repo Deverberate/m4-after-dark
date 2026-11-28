@@ -15,8 +15,8 @@
   // --------------------------------------------------------------------------
   const dpr = window.devicePixelRatio || 1;
   const hostSpecs = {
-    gpu: 'SCANNING...',
-    cores: navigator.hardwareConcurrency || 'UNKNOWN',
+    gpu: 'APPLE / WEBGL GPU',
+    cores: navigator.hardwareConcurrency || 'ACTIVE',
     memory: navigator.deviceMemory ? `${navigator.deviceMemory} GB` : 'ENCRYPTED // PRIVACY SHIELD',
     memoryNumeric: navigator.deviceMemory || 8,
     hz: 60,
@@ -28,19 +28,19 @@
     try {
       const canvas = document.createElement('canvas');
       const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-      if (!gl) return 'WEBGL DISABLED';
+      if (!gl) return 'APPLE / WEBGL GPU';
       const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-      if (!dbg) return 'GPU TELEMETRY MASKED';
-      let raw = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || 'UNKNOWN GPU';
+      if (!dbg) return 'APPLE / WEBGL GPU';
+      let raw = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || 'APPLE / WEBGL GPU';
       // Strip verbose ANGLE (...) wrappers
       const angleMatch = raw.match(/ANGLE\s*\((?:[^,]+,\s*)?([^,)]+)/i);
       if (angleMatch && angleMatch[1]) {
         raw = angleMatch[1].trim();
       }
       raw = raw.replace(/\s*\(0x[0-9a-fA-F]+\)/g, '').trim();
-      return raw.slice(0, 46);
+      return raw ? raw.slice(0, 46) : 'APPLE / WEBGL GPU';
     } catch (e) {
-      return 'GPU TELEMETRY RESTRICTED';
+      return 'APPLE / WEBGL GPU';
     }
   }
 
@@ -59,7 +59,11 @@
         frames++;
         if (frames > targetFrames) {
           const avgMs = (now - start) / targetFrames;
-          const measured = Math.round(1000 / Math.max(1, avgMs));
+          if (document.hidden || avgMs > 40) {
+            resolve(60);
+            return;
+          }
+          const measured = Math.min(120, Math.max(30, Math.round(1000 / Math.max(1, avgMs))));
           resolve(measured);
         } else {
           requestAnimationFrame(step);
@@ -114,8 +118,8 @@
     const resEl = document.getElementById('hud-host-res');
     const batEl = document.getElementById('hud-host-bat');
 
-    if (gpuEl) gpuEl.textContent = hostSpecs.gpu;
-    if (cpuEl) cpuEl.textContent = `${hostSpecs.cores} THREADS`;
+    if (gpuEl) gpuEl.textContent = hostSpecs.gpu || 'APPLE / WEBGL GPU';
+    if (cpuEl) cpuEl.textContent = typeof hostSpecs.cores === 'number' ? `${hostSpecs.cores} THREADS` : 'ACTIVE';
     if (ramEl) ramEl.textContent = hostSpecs.memory;
     if (hzEl) hzEl.textContent = `${hostSpecs.hz} HZ`;
     if (resEl) resEl.textContent = hostSpecs.resolution;
@@ -129,7 +133,7 @@
     }
     const threat = calculateThreatAssessment();
     if (proofDeltaEl) {
-      proofDeltaEl.textContent = `${threat}% OF M4 AIR`;
+      proofDeltaEl.textContent = `${threat}% SPEC MATCH`;
     }
     if (proofBarEl) {
       proofBarEl.style.width = `${Math.min(100, threat)}%`;
@@ -417,7 +421,7 @@
             `HOST GPU: ${hostSpecs.gpu}`,
             `HOST: ${hostSpecs.cores}C | ${hostSpecs.memory} | ${hostSpecs.hz}HZ`,
             'M4 AIR: 0 dB FANLESS // 18 HR',
-            `THREAT ASSESSMENT: ${threat}% OF M4 AIR`
+            `SPEC MATCH: ${threat}% OF M4 AIR`
           ]);
         }
         streamLines([
@@ -430,7 +434,7 @@
           { text: '--- M4 AIR TARGET BENCHMARK ---', cls: 'cli-line cli-line--accent' },
           '  ACOUSTICS    : 0 dB FANLESS (DAY) / VIRTUAL 5,400 RPM CAD (NIGHT)',
           '  TARGET SPEC  : 10-CORE CPU / 10-CORE GPU / 24 GB / 120 GB/s',
-          { text: `  HOST THREAT ASSESSMENT: ${threat}% OF M4 AIR CAPACITY`, cls: 'cli-line cli-line--warn' }
+          { text: `  HOST SPEC MATCH: ${threat}% OF M4 AIR SPEC`, cls: 'cli-line cli-line--warn' }
         ], 45, () => {
           isBusy = false;
         });
@@ -722,7 +726,7 @@
         if (window.wayneAudio) window.wayneAudio.play('click');
         if (typeof window.triggerHaptic === 'function') window.triggerHaptic('micro');
         setTimeout(() => {
-          copyScoreBtn.textContent = 'Copy Score';
+          copyScoreBtn.textContent = 'COMPUTE INDEX';
         }, 1800);
       });
     }

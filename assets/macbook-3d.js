@@ -152,10 +152,36 @@
     }
 
     // ------------------------------------------------------------------------
-    // 2. Three.js Scene, Camera & Renderer Setup (Mobile-First DPR <= 1.5)
+    // 2. Three.js Scene, Camera & Renderer Setup (Quality Tier + DPR <= 1.5)
     // ------------------------------------------------------------------------
     const scene = new THREE.Scene();
     const isNarrow = () => window.innerWidth < 768;
+
+    function detectQualityTier() {
+      if (isNarrow()) return 'low';
+      if (typeof navigator !== 'undefined') {
+        if (typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 4) return 'low';
+        if (typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 4) return 'low';
+      }
+      try {
+        const probe = document.createElement('canvas');
+        const gl = probe.getContext('webgl') || probe.getContext('experimental-webgl');
+        if (gl) {
+          const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+          const rendererStr = dbg
+            ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '')
+            : String(gl.getParameter(gl.RENDERER) || '');
+          if (/Mali|Adreno|PowerVR|Apple A/i.test(rendererStr)) {
+            return 'low';
+          }
+        }
+      } catch (e) {}
+      return 'high';
+    }
+
+    const qualityTier = detectQualityTier();
+    const isLowTier = qualityTier === 'low';
+    let effectsReduced = isLowTier;
 
     const camera = new THREE.PerspectiveCamera(
       isNarrow() ? 50 : 36,
@@ -166,20 +192,37 @@
 
     const renderer = new THREE.WebGLRenderer({
       canvas: canvasEl,
-      antialias: true,
+      antialias: !isLowTier,
       alpha: true,
       powerPreference: 'high-performance'
     });
-    let adaptiveDpr = isNarrow() ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+    const maxDpr = isLowTier ? 1 : 1.5;
+    let adaptiveDpr = isLowTier ? 1 : Math.min(window.devicePixelRatio || 1, maxDpr);
     let slowFrames = 0;
+
+    function applyQualityEffects() {
+      if (typeof ashParticles !== 'undefined' && ashParticles) {
+        ashParticles.visible = !effectsReduced;
+      }
+      if (typeof shardGroup !== 'undefined' && shardGroup) {
+        shardGroup.visible = !effectsReduced;
+      }
+    }
+
     function governDpr(dt) {
       if (dt > 0.024) slowFrames++;
       else slowFrames = Math.max(0, slowFrames - 1);
 
-      if (slowFrames > 45 && adaptiveDpr > 1) {
-        adaptiveDpr = Math.max(1, adaptiveDpr - 0.25);
-        renderer.setPixelRatio(adaptiveDpr);
-        slowFrames = 0;
+      if (slowFrames > 45) {
+        if (adaptiveDpr > 1) {
+          adaptiveDpr = Math.max(1, adaptiveDpr - 0.25);
+          renderer.setPixelRatio(adaptiveDpr);
+          slowFrames = 0;
+        } else if (!effectsReduced) {
+          effectsReduced = true;
+          applyQualityEffects();
+          slowFrames = 0;
+        }
       }
     }
 
@@ -349,6 +392,15 @@
 
     let radarAngle = 0;
     let isBatMode = document.documentElement.getAttribute('data-theme') === 'batcomputer';
+    const glbEmblemMat = new THREE.MeshPhysicalMaterial({
+      color: isBatMode ? 0x1a0303 : 0x05070a,
+      metalness: 0.96,
+      roughness: 0.05,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      emissive: new THREE.Color(isBatMode ? 0xff2a2a : 0x000000),
+      emissiveIntensity: isBatMode ? 1.35 : 0
+    });
     let screenEvent = null;
     let screenDirty = true;
     let lastScreenDrawMs = 0;
@@ -682,6 +734,7 @@
       shardMeshes.push(shardMesh);
     });
 
+    shardGroup.visible = !effectsReduced;
     logicBoardGroup.add(shardGroup);
 
     // Dual Virtual CAD Diagnostic Turbines (Tactical HUD Telemetry)
@@ -924,7 +977,6 @@
     let glbBaseLidPivotY = 0;
     let glbBaseChassisY = 0;
     let glbLocalPerWorld = 1;
-    let glbEmblemMat = null;
     const wireframeMeshes = [anodizedMat, darkDeckMat, keycapMat, pcbMat, fanBladeMat, copperMat];
 
     const loaderEl = document.getElementById('teardown-loader');
@@ -1031,17 +1083,8 @@
             });
           }
 
-          // Style Mesh 3 (tBrMEMQZUdVwByI) lid emblem
+          // Style Mesh 3 (tBrMEMQZUdVwByI) lid emblem (material prepared up front)
           if (mesh3Node) {
-            glbEmblemMat = new THREE.MeshPhysicalMaterial({
-              color: isBatMode ? 0x1a0303 : 0x05070a,
-              metalness: 0.96,
-              roughness: 0.05,
-              clearcoat: 1.0,
-              clearcoatRoughness: 0.04,
-              emissive: new THREE.Color(isBatMode ? 0xff2a2a : 0x000000),
-              emissiveIntensity: isBatMode ? 1.35 : 0
-            });
             mesh3Node.traverse((child) => {
               if (child.isMesh) {
                 child.material = glbEmblemMat;
@@ -1077,6 +1120,15 @@
           proceduralShellMeshes.forEach((m) => { m.visible = false; });
           if (isBatMode) syncRealityTheme('batcomputer');
           screenDirty = true;
+          if (xdrTexture) xdrTexture.needsUpdate = true;
+          if (glbXdrTexture) glbXdrTexture.needsUpdate = true;
+          const prevLogicVis = logicBoardGroup.visible;
+          logicBoardGroup.visible = true;
+          if (typeof renderer.compile === 'function') {
+            renderer.compile(scene, camera);
+          }
+          logicBoardGroup.visible = prevLogicVis;
+          renderer.render(scene, camera);
           dismissLoader();
           replayPendingInitialRoute();
         },
@@ -1151,7 +1203,7 @@
     // ------------------------------------------------------------------------
     // 7. Atmospheric Snow Particle Field (Cursor-Reactive with Velocity Inertia)
     // ------------------------------------------------------------------------
-    const particleCount = isNarrow() ? 40 : 80;
+    const particleCount = isLowTier ? 16 : 80;
     const pGeo = new THREE.BufferGeometry();
     const pPos = new Float32Array(particleCount * 3);
     for (let i = 0; i < particleCount; i++) {
@@ -1167,12 +1219,13 @@
       opacity: 0.45
     });
     const ashParticles = new THREE.Points(pGeo, pMat);
+    ashParticles.visible = !effectsReduced;
     scene.add(ashParticles);
 
     // ------------------------------------------------------------------------
     // 7B. Sub-Level 04 Obsidian Floor Grid
     // ------------------------------------------------------------------------
-    const obsidianGrid = new THREE.GridHelper(16, 28, 0xffffff, 0x334155);
+    const obsidianGrid = new THREE.GridHelper(16, isLowTier ? 14 : 28, 0xffffff, 0x334155);
     obsidianGrid.position.y = -0.82;
     obsidianGrid.material.color.setHex(isBatMode ? 0xff2a2a : 0x38bdf8);
     obsidianGrid.material.transparent = true;
@@ -1348,8 +1401,105 @@
 
     const stageLabelEl = document.getElementById('teardown-stage-label');
     const inspectHintEl = document.getElementById('teardown-inspect-hint');
+    const inspectHintSpanEl = inspectHintEl ? inspectHintEl.querySelector('span') : null;
+    const orbitToggleBtn = document.getElementById('teardown-orbit-toggle');
     const scrubberBtns = Array.from(document.querySelectorAll('.teardown-scrubber__btn'));
     const orbitOffset = { az: 0, el: 0 };
+
+    const DEFAULT_HINT_TEXT = 'TAP COMPONENT TO INSPECT · DRAG TO ORBIT';
+    const FREE_ORBIT_HINT_TEXT = 'DRAG TO ORBIT · PINCH TO ZOOM · DOUBLE TAP RESET';
+
+    let freeOrbitActive = false;
+    let isReturningOrbit = false;
+    const userOrbit = { az: 22, el: 18, dist: baseDist() };
+    const orbitTarget = { az: 22, el: 18, dist: baseDist() };
+    const orbitVelocity = { az: 0, el: 0 };
+
+    function wrapDeg(deg) {
+      return (((deg + 180) % 360) + 360) % 360 - 180;
+    }
+
+    function clampElDeg(deg) {
+      return Math.max(-70, Math.min(80, deg));
+    }
+
+    function clampOrbitDist(dist) {
+      return Math.max(2.6, Math.min(5.5, dist));
+    }
+
+    function setFreeOrbit(active) {
+      const next = Boolean(active);
+      if (next === freeOrbitActive) return;
+
+      if (next) {
+        isReturningOrbit = false;
+        gsap.killTweensOf(animState);
+        const startAz = animState.camAzimuthDeg + orbitOffset.az;
+        const rawDist = Math.max(2.6, animState.camDist + inspectNudge.dist);
+        const startDist = clampOrbitDist(rawDist);
+        const curTargetY = animState.camTargetY + inspectNudge.y * 0.5;
+        const curY = Math.max(0.15, animState.camElevation + orbitOffset.el + inspectNudge.y * 0.4) - curTargetY;
+        const sinVal = Math.max(-0.94, Math.min(0.98, curY / rawDist));
+        const startEl = clampElDeg((Math.asin(sinVal) * 180) / Math.PI);
+
+        orbitTarget.az = startAz;
+        orbitTarget.el = startEl;
+        orbitTarget.dist = startDist;
+        userOrbit.az = startAz;
+        userOrbit.el = startEl;
+        userOrbit.dist = startDist;
+        orbitVelocity.az = 0;
+        orbitVelocity.el = 0;
+
+        freeOrbitActive = true;
+        canvasEl.style.touchAction = 'none';
+        if (inspectHintSpanEl) inspectHintSpanEl.textContent = FREE_ORBIT_HINT_TEXT;
+        if (inspectHintEl) inspectHintEl.classList.add('is-visible');
+      } else {
+        freeOrbitActive = false;
+        canvasEl.style.touchAction = 'pan-y';
+        orbitVelocity.az = 0;
+        orbitVelocity.el = 0;
+        if (inspectHintSpanEl) inspectHintSpanEl.textContent = DEFAULT_HINT_TEXT;
+        if (inspectHintEl && !(currentScrollProgress >= 0.45 && currentScrollProgress <= 0.80 && !selectedComp)) {
+          inspectHintEl.classList.remove('is-visible');
+        }
+
+        const stageGoal = stageLockedByCommand ? { ...animState } : { ...scrollState };
+        const elRad = (userOrbit.el * Math.PI) / 180;
+        animState.camAzimuthDeg = wrapDeg(userOrbit.az);
+        animState.camElevation = Math.max(0.15, Math.sin(elRad) * userOrbit.dist + stageGoal.camTargetY);
+        animState.camDist = userOrbit.dist;
+        orbitOffset.az = 0;
+        orbitOffset.el = 0;
+        isReturningOrbit = true;
+        gsap.killTweensOf(animState);
+        gsap.to(animState, {
+          camAzimuthDeg: stageGoal.camAzimuthDeg,
+          camElevation: stageGoal.camElevation,
+          camDist: stageGoal.camDist,
+          camTargetX: stageGoal.camTargetX,
+          camTargetY: stageGoal.camTargetY,
+          duration: 0.75,
+          ease: 'power3.out',
+          onUpdate: () => { screenDirty = true; },
+          onComplete: () => { isReturningOrbit = false; }
+        });
+      }
+
+      if (orbitToggleBtn) {
+        orbitToggleBtn.classList.toggle('is-active', freeOrbitActive);
+        orbitToggleBtn.setAttribute('aria-pressed', String(freeOrbitActive));
+      }
+      if (typeof window.triggerHaptic === 'function') window.triggerHaptic('micro');
+      if (window.wayneAudio) window.wayneAudio.play('click');
+    }
+
+    if (orbitToggleBtn) {
+      orbitToggleBtn.addEventListener('click', () => {
+        setFreeOrbit(!freeOrbitActive);
+      });
+    }
 
     function setStageLabel(text) {
       if (stageLabelEl && stageLabelEl.textContent !== text) {
@@ -1388,7 +1538,7 @@
 
     tl = gsap.timeline({
       onUpdate: () => {
-        if (stageLockedByCommand) return;
+        if (stageLockedByCommand || freeOrbitActive || isReturningOrbit) return;
         Object.assign(animState, scrollState);
         screenDirty = true;
       },
@@ -1737,21 +1887,76 @@
     let isDraggingOrbit = false;
     let lastDragX = 0;
     let lastDragY = 0;
+    const activePointers = new Map();
+    let lastPinchDist = null;
+    let lastTouchTapMs = 0;
+    let lastTouchTapPos = null;
 
     canvasEl.addEventListener('pointerdown', (e) => {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        isDraggingOrbit = false;
+        return;
+      }
       downPos = { x: e.clientX, y: e.clientY };
       lastDragX = e.clientX;
       lastDragY = e.clientY;
       isDraggingOrbit = true;
+      if (freeOrbitActive) {
+        orbitVelocity.az = 0;
+        orbitVelocity.el = 0;
+      }
     });
 
-    canvasEl.addEventListener('pointercancel', () => {
+    canvasEl.addEventListener('pointercancel', (e) => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) lastPinchDist = null;
       isDraggingOrbit = false;
       downPos = null;
     });
 
     canvasEl.addEventListener('dblclick', () => {
-      gsap.to(orbitOffset, { az: 0, el: 0, duration: 0.55, ease: 'power3.out' });
+      if (freeOrbitActive) {
+        if (selectedComp) dismissInspector();
+        setFreeOrbit(false);
+      } else {
+        gsap.to(orbitOffset, { az: 0, el: 0, duration: 0.55, ease: 'power3.out' });
+      }
+    });
+
+    canvasEl.addEventListener('wheel', (e) => {
+      if (!freeOrbitActive) return;
+      e.preventDefault();
+      e.stopPropagation();
+      orbitTarget.dist = clampOrbitDist(orbitTarget.dist + e.deltaY * 0.004);
+    }, { passive: false });
+
+    canvasEl.addEventListener('keydown', (e) => {
+      if (!freeOrbitActive) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        orbitTarget.az -= 10;
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        orbitTarget.az += 10;
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        orbitTarget.el = clampElDeg(orbitTarget.el + 8);
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        orbitTarget.el = clampElDeg(orbitTarget.el - 8);
+      } else if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        orbitTarget.dist = clampOrbitDist(orbitTarget.dist - 0.35);
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        orbitTarget.dist = clampOrbitDist(orbitTarget.dist + 0.35);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        setFreeOrbit(false);
+      }
     });
 
     function isInspectRangeActive() {
@@ -1760,11 +1965,25 @@
     }
 
     canvasEl.addEventListener('pointerup', (e) => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) lastPinchDist = null;
       isDraggingOrbit = false;
       if (!downPos) return;
       const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
       downPos = null;
       if (dist >= 8) return; // Ignore drags/scrolls
+
+      if (e.pointerType === 'touch' && freeOrbitActive) {
+        const nowTap = performance.now();
+        if (lastTouchTapPos && nowTap - lastTouchTapMs < 320 && Math.hypot(e.clientX - lastTouchTapPos.x, e.clientY - lastTouchTapPos.y) < 32) {
+          lastTouchTapMs = 0;
+          lastTouchTapPos = null;
+          setFreeOrbit(false);
+          return;
+        }
+        lastTouchTapMs = nowTap;
+        lastTouchTapPos = { x: e.clientX, y: e.clientY };
+      }
 
       if (!isInspectRangeActive()) return;
 
@@ -1783,19 +2002,40 @@
             component: hits[0].object.userData.inspectMeta.id
           }, { push: true, source: 'component' });
         }
-        if (inspectHintEl) inspectHintEl.classList.remove('is-visible');
+        if (inspectHintEl && !freeOrbitActive) inspectHintEl.classList.remove('is-visible');
       } else if (selectedComp) {
         dismissInspector();
       }
     });
 
     canvasEl.addEventListener('pointermove', (e) => {
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (freeOrbitActive && activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (lastPinchDist !== null) {
+          const deltaDist = lastPinchDist - pinchDist;
+          orbitTarget.dist = clampOrbitDist(orbitTarget.dist + deltaDist * 0.015);
+        }
+        lastPinchDist = pinchDist;
+        return;
+      }
+
       if (isDraggingOrbit && downPos) {
         const dx = e.clientX - lastDragX;
         const dy = e.clientY - lastDragY;
         lastDragX = e.clientX;
         lastDragY = e.clientY;
-        if (e.pointerType !== 'touch' || Math.abs(dx) > Math.abs(dy)) {
+        if (freeOrbitActive) {
+          const azStep = -dx * 0.42;
+          const elStep = dy * 0.32;
+          orbitTarget.az += azStep;
+          orbitTarget.el = clampElDeg(orbitTarget.el + elStep);
+          orbitVelocity.az = azStep * 0.35;
+          orbitVelocity.el = elStep * 0.35;
+        } else if (e.pointerType !== 'touch' || Math.abs(dx) > Math.abs(dy)) {
           orbitOffset.az = Math.max(-45, Math.min(45, orbitOffset.az - dx * 0.22));
           if (e.pointerType !== 'touch') {
             orbitOffset.el = Math.max(-0.75, Math.min(0.75, orbitOffset.el + dy * 0.008));
@@ -1826,7 +2066,7 @@
         hoveredComp.userData.inspectMeta.setHighlight(true);
         canvasEl.style.cursor = 'pointer';
       } else {
-        canvasEl.style.cursor = 'default';
+        canvasEl.style.cursor = freeOrbitActive ? 'grab' : 'default';
       }
     }, { passive: true });
 
@@ -1837,7 +2077,8 @@
       camera.fov = isNarrow() ? 50 : 36;
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(isNarrow() ? 1 : Math.min(adaptiveDpr, window.devicePixelRatio || 1, 1.5));
+      const resizeMaxDpr = isLowTier ? 1 : 1.5;
+      renderer.setPixelRatio(Math.min(adaptiveDpr, window.devicePixelRatio || 1, resizeMaxDpr));
       renderer.setSize(window.innerWidth, window.innerHeight);
       ScrollTrigger.refresh();
     });
@@ -1860,6 +2101,23 @@
           textures: renderer.info.memory.textures,
           dpr: renderer.getPixelRatio()
         };
+      },
+      getCameraInfo: function () {
+        const activeAz = freeOrbitActive ? userOrbit.az : (animState.camAzimuthDeg + orbitOffset.az);
+        const activeDist = freeOrbitActive ? userOrbit.dist : Math.max(2.6, animState.camDist + inspectNudge.dist);
+        let activeElDeg;
+        if (freeOrbitActive) {
+          activeElDeg = userOrbit.el;
+        } else {
+          const cy = Math.max(0.15, animState.camElevation + orbitOffset.el + inspectNudge.y * 0.4) - (animState.camTargetY + inspectNudge.y * 0.5);
+          activeElDeg = (Math.asin(Math.max(-0.98, Math.min(0.98, cy / activeDist))) * 180) / Math.PI;
+        }
+        return {
+          freeOrbitActive,
+          azimuthDeg: Math.round(wrapDeg(activeAz) * 100) / 100,
+          elevationDeg: Math.round(activeElDeg * 100) / 100,
+          distance: Math.round(activeDist * 100) / 100
+        };
       }
     };
 
@@ -1877,7 +2135,7 @@
 
     ['wheel', 'touchmove'].forEach((evt) => {
       window.addEventListener(evt, () => {
-        if (!stageLockedByCommand) return;
+        if (!stageLockedByCommand || freeOrbitActive) return;
         stageLockedByCommand = false;
         lastRoutedProgress = -1;
         ScrollTrigger.update();
@@ -1975,7 +2233,8 @@
 
       if (animState.screenPower > 0.02) {
         radarAngle += 0.035;
-        if (screenDirty || (nowMs - lastScreenDrawMs) >= 40) {
+        const screenStepMs = isNarrow() ? 80 : 40;
+        if (screenDirty || (nowMs - lastScreenDrawMs) >= screenStepMs) {
           drawXdrRadar(animState.screenPower, nowMs);
           lastScreenDrawMs = nowMs;
         }
@@ -2009,7 +2268,7 @@
       });
 
       // Animate crystalline shards around M4 silicon core during teardown
-      if (shardMeshes && shardMeshes.length > 0) {
+      if (!effectsReduced && shardGroup.visible && shardMeshes && shardMeshes.length > 0) {
         shardMeshes.forEach((shard) => {
           shard.rotation.x += shard.userData.rotSpeedX;
           shard.rotation.y += shard.userData.rotSpeedY;
@@ -2021,40 +2280,70 @@
         });
       }
 
-      const nowSec = performance.now() * 0.001;
+      if (!effectsReduced && ashParticles.visible) {
+        const nowSec = performance.now() * 0.001;
 
-      // Cursor-reactive particle field with velocity vector inertia and atmospheric drift
-      cursorVel.x += (targetCursorVel.x - cursorVel.x) * 0.08;
-      cursorVel.y += (targetCursorVel.y - cursorVel.y) * 0.08;
-      targetCursorVel.x *= 0.93;
-      targetCursorVel.y *= 0.93;
+        // Cursor-reactive particle field with velocity vector inertia and atmospheric drift
+        cursorVel.x += (targetCursorVel.x - cursorVel.x) * 0.08;
+        cursorVel.y += (targetCursorVel.y - cursorVel.y) * 0.08;
+        targetCursorVel.x *= 0.93;
+        targetCursorVel.y *= 0.93;
 
-      const posArr = pGeo.attributes.position.array;
-      for (let i = 0; i < particleCount; i++) {
-        const idx = i * 3;
-        posArr[idx + 1] -= 0.008;
+        const posArr = pGeo.attributes.position.array;
+        for (let i = 0; i < particleCount; i++) {
+          const idx = i * 3;
+          posArr[idx + 1] -= 0.008;
 
-        // Inertial velocity reaction + organic sinusoidal turbulence
-        posArr[idx] += cursorVel.x * 0.028 + Math.sin(nowSec * 1.6 + i) * 0.0012;
-        posArr[idx + 1] -= cursorVel.y * 0.024;
-        posArr[idx + 2] += (cursorVel.x - cursorVel.y) * 0.012;
+          // Inertial velocity reaction + organic sinusoidal turbulence
+          posArr[idx] += cursorVel.x * 0.028 + Math.sin(nowSec * 1.6 + i) * 0.0012;
+          posArr[idx + 1] -= cursorVel.y * 0.024;
+          posArr[idx + 2] += (cursorVel.x - cursorVel.y) * 0.012;
 
-        if (posArr[idx + 1] < -4.5) posArr[idx + 1] = 4.5;
-        if (posArr[idx + 1] > 4.5) posArr[idx + 1] = -4.5;
-        if (posArr[idx] < -7.5) posArr[idx] = 7.5;
-        if (posArr[idx] > 7.5) posArr[idx] = -7.5;
+          if (posArr[idx + 1] < -4.5) posArr[idx + 1] = 4.5;
+          if (posArr[idx + 1] > 4.5) posArr[idx + 1] = -4.5;
+          if (posArr[idx] < -7.5) posArr[idx] = 7.5;
+          if (posArr[idx] > 7.5) posArr[idx] = -7.5;
+        }
+        pGeo.attributes.position.needsUpdate = true;
+        ashParticles.rotation.y += 0.0004 + cursorVel.x * 0.0006;
       }
-      pGeo.attributes.position.needsUpdate = true;
-      ashParticles.rotation.y += 0.0004 + cursorVel.x * 0.0006;
 
-      const rad = ((animState.camAzimuthDeg + orbitOffset.az) * Math.PI) / 180;
-      const effectiveDist = Math.max(2.6, animState.camDist + inspectNudge.dist);
-      camera.position.set(
-        animState.camTargetX + inspectNudge.x + Math.sin(rad) * effectiveDist,
-        Math.max(0.15, animState.camElevation + orbitOffset.el + inspectNudge.y * 0.4),
-        Math.cos(rad) * effectiveDist
-      );
-      camera.lookAt(animState.camTargetX + inspectNudge.x * 0.65, animState.camTargetY + inspectNudge.y * 0.5, 0);
+      const targetX = animState.camTargetX + inspectNudge.x;
+      const targetY = animState.camTargetY + inspectNudge.y * 0.5;
+      if (freeOrbitActive) {
+        if (!isDraggingOrbit) {
+          orbitTarget.az += orbitVelocity.az;
+          orbitTarget.el = clampElDeg(orbitTarget.el + orbitVelocity.el);
+          orbitVelocity.az *= 0.90;
+          orbitVelocity.el *= 0.90;
+          if (Math.abs(orbitVelocity.az) < 0.01) orbitVelocity.az = 0;
+          if (Math.abs(orbitVelocity.el) < 0.01) orbitVelocity.el = 0;
+        }
+        const dampAlpha = 1 - Math.pow(0.001, dt);
+        userOrbit.az += (orbitTarget.az - userOrbit.az) * dampAlpha;
+        userOrbit.el += (orbitTarget.el - userOrbit.el) * dampAlpha;
+        userOrbit.dist += (orbitTarget.dist - userOrbit.dist) * dampAlpha;
+
+        const rad = (userOrbit.az * Math.PI) / 180;
+        const elRad = (userOrbit.el * Math.PI) / 180;
+        const horizDist = Math.cos(elRad) * userOrbit.dist;
+        const elevation = Math.sin(elRad) * userOrbit.dist;
+        camera.position.set(
+          targetX + Math.sin(rad) * horizDist,
+          elevation + targetY,
+          Math.cos(rad) * horizDist
+        );
+        camera.lookAt(animState.camTargetX + inspectNudge.x * 0.65, targetY, 0);
+      } else {
+        const rad = ((animState.camAzimuthDeg + orbitOffset.az) * Math.PI) / 180;
+        const effectiveDist = Math.max(2.6, animState.camDist + inspectNudge.dist);
+        camera.position.set(
+          targetX + Math.sin(rad) * effectiveDist,
+          Math.max(0.15, animState.camElevation + orbitOffset.el + inspectNudge.y * 0.4),
+          Math.cos(rad) * effectiveDist
+        );
+        camera.lookAt(animState.camTargetX + inspectNudge.x * 0.65, targetY, 0);
+      }
 
       // Update Floating Component Inspector Projected Screen Position
       if (selectedComp && inspectorEl && !inspectorEl.hasAttribute('hidden')) {
@@ -2067,10 +2356,11 @@
         const rawY = (-worldPos.y * 0.5 + 0.5) * rect.height;
 
         const pad = 16;
+        const bottomHudSafe = 150;
         const cardW = inspectorEl.offsetWidth || 280;
         const cardH = inspectorEl.offsetHeight || 150;
         const clampedX = Math.max(pad, Math.min(rect.width - cardW - pad, rawX + 18));
-        const clampedY = Math.max(pad + 60, Math.min(rect.height - cardH - pad, rawY - cardH * 0.5));
+        const clampedY = Math.max(pad + 60, Math.min(Math.max(pad + 60, rect.height - cardH - bottomHudSafe), rawY - cardH * 0.5));
         inspectorEl.style.transform = `translate3d(${Math.round(clampedX)}px, ${Math.round(clampedY)}px, 0)`;
       }
 
@@ -2103,9 +2393,10 @@
             }
           });
         },
-        { threshold: 0.2, rootMargin: '0px' }
+        { threshold: 0.2, rootMargin: '260px 0px' }
       );
       io.observe(observeTarget);
+      renderer.render(scene, camera);
     } else {
       animate();
     }
