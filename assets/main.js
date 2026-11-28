@@ -714,7 +714,6 @@
     };
 
     window.addEventListener('resize', updateHeroRect, { passive: true });
-    window.addEventListener('scroll', updateHeroRect, { passive: true });
     hero.addEventListener('pointerenter', updateHeroRect, { passive: true });
 
     hero.addEventListener('pointermove', (event) => {
@@ -1712,6 +1711,7 @@
   // Footer collision avoidance with strict top-boundary clamp against .site-header
   const footerElement = document.querySelector('.site-footer');
   let footerIsIntersecting = false;
+  let hudFooterClampTicking = false;
   const updateHudFooterClamp = () => {
     if (!hudTray || !footerElement) return;
     const footerRect = footerElement.getBoundingClientRect();
@@ -1740,21 +1740,30 @@
     hudTray.classList.toggle('hud-tray--open-down', trayRect.top < window.innerHeight * 0.45);
   };
 
+  const scheduleHudFooterClamp = () => {
+    if (hudFooterClampTicking) return;
+    hudFooterClampTicking = true;
+    requestAnimationFrame(() => {
+      updateHudFooterClamp();
+      hudFooterClampTicking = false;
+    });
+  };
+
   if (hudTray && footerElement && 'IntersectionObserver' in window) {
     const footerObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           footerIsIntersecting = entry.isIntersecting;
-          updateHudFooterClamp();
+          scheduleHudFooterClamp();
         });
       },
       { threshold: [0, 0.1, 0.25, 0.5, 0.75, 1.0] }
     );
     footerObserver.observe(footerElement);
     window.addEventListener('scroll', () => {
-      if (footerIsIntersecting) updateHudFooterClamp();
+      if (footerIsIntersecting) scheduleHudFooterClamp();
     }, { passive: true });
-    window.addEventListener('resize', updateHudFooterClamp, { passive: true });
+    window.addEventListener('resize', scheduleHudFooterClamp, { passive: true });
   }
 
   // Auto-hide bottom-right HUD tray while 3D teardown stage is in view
@@ -1787,12 +1796,24 @@
   updateHudClock();
   window.setInterval(updateHudClock, 30000);
 
-  // Sync scroll depth in HUD
+  // Sync scroll depth in HUD (throttled via RAF with cached scroll height)
+  let hudScrollTicking = false;
+  let cachedMaxScroll = 0;
+  const updateCachedMaxScroll = () => {
+    cachedMaxScroll = document.documentElement.scrollHeight - window.innerHeight;
+  };
+  window.addEventListener('resize', updateCachedMaxScroll, { passive: true });
+  updateCachedMaxScroll();
+
   window.addEventListener('scroll', () => {
-    if (!hudScroll) return;
-    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-    const pct = maxScroll > 0 ? Math.min(100, Math.max(0, Math.round((window.scrollY / maxScroll) * 100))) : 0;
-    hudScroll.textContent = `${String(pct).padStart(2, '0')}%`;
+    if (!hudScroll || hudScrollTicking) return;
+    hudScrollTicking = true;
+    requestAnimationFrame(() => {
+      const maxScroll = cachedMaxScroll > 0 ? cachedMaxScroll : (document.documentElement.scrollHeight - window.innerHeight);
+      const pct = maxScroll > 0 ? Math.min(100, Math.max(0, Math.round((window.scrollY / maxScroll) * 100))) : 0;
+      hudScroll.textContent = `${String(pct).padStart(2, '0')}%`;
+      hudScrollTicking = false;
+    });
   }, { passive: true });
 
   // Update HUD workload display
@@ -2526,6 +2547,9 @@
     drawerEl.classList.add('is-open');
     backdropEl.classList.add('is-open');
     document.documentElement.classList.add('soundtrack-open');
+    if (window.M4Lenis && typeof window.M4Lenis.stop === 'function') {
+      window.M4Lenis.stop();
+    }
     drawerEl.setAttribute('aria-hidden', 'false');
     triggerEl.setAttribute('aria-expanded', 'true');
     wayneAudio.play('chirp');
@@ -2540,6 +2564,9 @@
     drawerEl.classList.remove('is-open');
     backdropEl.classList.remove('is-open');
     document.documentElement.classList.remove('soundtrack-open');
+    if (window.M4Lenis && typeof window.M4Lenis.start === 'function') {
+      window.M4Lenis.start();
+    }
     drawerEl.setAttribute('aria-hidden', 'true');
     drawerEl.inert = true;
     triggerEl.setAttribute('aria-expanded', 'false');
@@ -3361,6 +3388,7 @@
     // Header NOTE button toggles or restores the disclaimer note
     if (headerNoteTrigger) {
       headerNoteTrigger.addEventListener('click', () => {
+        document.body.classList.remove('note-dismissed');
         if (noteEl.hidden || noteEl.classList.contains('is-dismissed')) {
           noteEl.hidden = false;
           noteEl.classList.remove('is-dismissed');
@@ -3403,6 +3431,7 @@
       noteClose.addEventListener('click', (e) => {
         e.stopPropagation();
         noteEl.classList.add('is-dismissed');
+        document.body.classList.add('note-dismissed');
         try {
           localStorage.setItem('m4_disclaimer_dismissed', '1');
         } catch (_) {}
@@ -3759,10 +3788,15 @@
       if (tourActive) renderStep(currentStepIndex);
     }, { passive: true });
 
+    let tourScrollTicking = false;
     window.addEventListener('scroll', () => {
-      if (tourActive) {
-        const step = tourSteps[currentStepIndex];
-        if (step) positionGuide(step);
+      if (tourActive && !tourScrollTicking) {
+        tourScrollTicking = true;
+        requestAnimationFrame(() => {
+          const step = tourSteps[currentStepIndex];
+          if (step) positionGuide(step);
+          tourScrollTicking = false;
+        });
       }
     }, { passive: true });
 

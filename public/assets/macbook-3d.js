@@ -105,10 +105,11 @@
     }
 
     // ------------------------------------------------------------------------
-    // 1. Lenis Smooth Scroll Synchronization
+    // 1. Lenis Smooth Scroll Synchronization (Desktop Only, Native on Touch)
     // ------------------------------------------------------------------------
     let lenis = null;
-    if (typeof Lenis !== 'undefined') {
+    const isTouch = 'ontouchstart' in window || (navigator.maxTouchPoints && navigator.maxTouchPoints > 0) || window.innerWidth < 1024;
+    if (typeof Lenis !== 'undefined' && !isTouch) {
       lenis = new Lenis({
         lerp: 0.10,
         smoothWheel: true,
@@ -127,7 +128,18 @@
       lenis.on('scroll', ScrollTrigger.update);
       gsap.ticker.add((time) => lenis.raf(time * 1000));
       gsap.ticker.lagSmoothing(500, 33);
+      window.M4Lenis = lenis;
     }
+
+    let isUserScrolling = false;
+    let userScrollTimer = null;
+    window.addEventListener('scroll', () => {
+      isUserScrolling = true;
+      if (userScrollTimer) clearTimeout(userScrollTimer);
+      userScrollTimer = setTimeout(() => {
+        isUserScrolling = false;
+      }, 120);
+    }, { passive: true });
 
     // WebGL Capability Gate
     function webglAvailable() {
@@ -1569,11 +1581,9 @@
           animState.explodeFactor = scrollState.explodeFactor;
           animState.screenPower = scrollState.screenPower;
           animState.caliperOpacity = scrollState.caliperOpacity;
-          screenDirty = true;
           return;
         }
         Object.assign(animState, scrollState);
-        screenDirty = true;
       },
       scrollTrigger: {
         trigger: '#teardown-stage',
@@ -2264,14 +2274,14 @@
         }
       }
 
-      if (animState.screenPower > 0.05 && animState.hingeDeg > 15) {
+      if (!isUserScrolling && animState.screenPower > 0.05 && animState.hingeDeg > 15) {
         radarAngle += 0.035;
-        const screenStepMs = isNarrow() ? 120 : 50;
-        if (!isDraggingOrbit && (screenDirty || (nowMs - lastScreenDrawMs) >= screenStepMs)) {
+        const screenStepMs = isNarrow() ? 150 : 75;
+        if (!isDraggingOrbit && (nowMs - lastScreenDrawMs) >= screenStepMs) {
           drawXdrRadar(animState.screenPower, nowMs);
           lastScreenDrawMs = nowMs;
         }
-      } else if (screenDirty) {
+      } else if (screenDirty && !isUserScrolling) {
         drawXdrRadar(0, nowMs);
         lastScreenDrawMs = nowMs;
       }
@@ -2381,10 +2391,13 @@
         inspectorEl.style.transform = `translate3d(${Math.round(clampedX)}px, ${Math.round(clampedY)}px, 0)`;
       }
 
-      // Force texture upload inside active render loop right before renderer.render()
-      if (screenDirty && xdrTexture) {
-        xdrTexture.needsUpdate = true;
-        glbXdrTexture.needsUpdate = true;
+      // Force texture upload inside active render loop right before renderer.render() (never during scroll)
+      if (screenDirty && !isUserScrolling) {
+        if (glbLoaded && glbXdrTexture) {
+          glbXdrTexture.needsUpdate = true;
+        } else if (xdrTexture) {
+          xdrTexture.needsUpdate = true;
+        }
         screenDirty = false;
       }
 
