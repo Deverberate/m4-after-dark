@@ -631,33 +631,34 @@ test.describe('Tier 4: Visual Screenshots & Real-World User Scenarios (@tier4)',
     await expect(noteBody).toBeVisible();
     await expect(noteBody).toContainText('NON-COMMERCIAL STUDENT SHOWCASE');
 
-    // Dismiss note
-    const noteClose = page.locator('#classified-note-close');
-    await noteClose.click();
-    await page.waitForTimeout(400);
-    await expect(note).toBeHidden();
+    // Toggle collapse
+    await noteToggle.click();
+    await expect(noteBody).toBeHidden();
 
-    const noteDismissed = await page.evaluate(() => localStorage.getItem('m4_disclaimer_dismissed'));
-    expect(noteDismissed).toBe('1');
-
-    // 2. Check 30-Second Tour Trigger
+    // 2. Check 30-Second Tour Trigger (joined with note header)
     const tourTrigger = page.locator('#hero-tour-trigger');
     await expect(tourTrigger).toBeVisible();
     const triggerBox = await tourTrigger.boundingBox();
     expect(triggerBox?.height).toBeGreaterThanOrEqual(44);
 
-    // Open tour
+    // Open tour - Step 1 of 3
     await tourTrigger.click();
     const tourCallout = page.locator('#guided-tour-callout');
     await expect(tourCallout).toBeVisible();
 
     const tourBadge = page.locator('#tour-guide-step-badge');
-    await expect(tourBadge).toHaveText(/STEP 1 OF 6/i);
+    await expect(tourBadge).toHaveText(/STEP 1 OF 3/i);
 
-    // Advance step
+    // Advance to Step 2 of 3
     const nextBtn = page.locator('#tour-guide-next');
     await nextBtn.click();
-    await expect(tourBadge).toHaveText(/STEP 2 OF 6/i);
+    await expect(tourBadge).toHaveText(/STEP 2 OF 3/i);
+    await expect(nextBtn).toHaveText(/Next/i);
+
+    // Advance to Step 3 of 3
+    await nextBtn.click();
+    await expect(tourBadge).toHaveText(/STEP 3 OF 3/i);
+    await expect(nextBtn).toHaveText('Finish');
 
     // Close with Esc
     await page.keyboard.press('Escape');
@@ -674,7 +675,16 @@ test.describe('Tier 4: Visual Screenshots & Real-World User Scenarios (@tier4)',
     const tourSeenPref = await page.evaluate(() => localStorage.getItem('m4_tour_seen'));
     expect(tourSeenPref).toBe('1');
 
-    // 3. Soundstage Drawer scroll isolation
+    // 3. Dismiss Note & Verify persistence
+    const noteClose = page.locator('#classified-note-close');
+    await noteClose.click();
+    await page.waitForTimeout(400);
+    await expect(note).toBeHidden();
+
+    const noteDismissed = await page.evaluate(() => localStorage.getItem('m4_disclaimer_dismissed'));
+    expect(noteDismissed).toBe('1');
+
+    // 4. Soundstage Drawer scroll isolation
     const soundDrawer = page.locator('#soundtrack-drawer');
     await expect(soundDrawer).toHaveAttribute('data-lenis-prevent', '');
   });

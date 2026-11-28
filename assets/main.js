@@ -3406,7 +3406,7 @@
       };
 
       noteHeader.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('#classified-note-toggle') || e.target.closest('#classified-note-close')) return;
+        if (e.target.closest('#classified-note-toggle') || e.target.closest('#classified-note-close') || e.target.closest('#hero-tour-trigger')) return;
         isDragging = true;
         noteEl.classList.add('is-dragging');
         startPointerX = e.clientX;
@@ -3453,19 +3453,19 @@
     const tourSteps = [
       {
         id: 'reality',
-        badge: 'STEP 1 OF 6',
+        badge: 'STEP 1 OF 3',
         title: 'Tactical Reality Switch',
         desc: 'Press <strong>[T]</strong> or tap the header switch to engage Batcomputer mode with custom WebGL die lighting and procedural audio.',
-        targetSelector: '#reality-switch',
+        targetSelector: '#reality-mode-toggle',
         arrowDir: 'top',
         jump: () => {
-          const realityBtn = document.getElementById('hero-reality-cta') || document.getElementById('reality-switch');
+          const realityBtn = document.getElementById('reality-mode-toggle') || document.getElementById('hero-reality-cta');
           if (realityBtn) realityBtn.click();
         }
       },
       {
         id: 'soundstage',
-        badge: 'STEP 2 OF 6',
+        badge: 'STEP 2 OF 3',
         title: 'Soundstage Audio Synthesizer',
         desc: 'Slide out the flank soundstage to mix zero-asset Web Audio ambient drones, acoustic turbine filters, and live frequency analysis.',
         targetSelector: '#soundtrack-trigger',
@@ -3476,7 +3476,7 @@
       },
       {
         id: 'teardown-orbit',
-        badge: 'STEP 3 OF 6',
+        badge: 'STEP 3 OF 3',
         title: 'Interactive 3D Teardown & 360° Orbit',
         desc: 'Switch ON <strong>360° ORBIT</strong> to unlock free 3D rotation! Drag to rotate, mouse wheel or spread/pinch to zoom in/out, and click 01–04 to morph shapes in 360° view.',
         targetSelector: '#teardown-orbit-toggle',
@@ -3494,45 +3494,6 @@
               if (scrubExploded) scrubExploded.click();
             }, 600);
           }
-        }
-      },
-      {
-        id: 'reticles',
-        badge: 'STEP 4 OF 6',
-        title: 'Chassis Hardware Reticles',
-        desc: 'Tap interactive HUD crosshairs on the unibody chassis to declassify M4 thermal architecture, Liquid Retina XDR, and acoustic chambers.',
-        targetSelector: '.pin[data-pin="hero-1"]',
-        arrowDir: 'top',
-        jump: () => {
-          const pin = document.querySelector('.pin[data-pin="hero-1"]');
-          if (pin) {
-            pin.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            pin.click();
-          }
-        }
-      },
-      {
-        id: 'telemetry',
-        badge: 'STEP 5 OF 6',
-        title: 'Real-Time Telemetry HUD',
-        desc: 'Gliding bottom telemetry pill tracking scroll coordinates, Gotham time, and audio channels. Tap to expand multi-channel system metrics.',
-        targetSelector: '#telemetry-toggle',
-        arrowDir: 'bottom',
-        jump: () => {
-          const toggle = document.getElementById('telemetry-toggle');
-          if (toggle) toggle.click();
-        }
-      },
-      {
-        id: 'benchmark',
-        badge: 'STEP 6 OF 6',
-        title: 'Live Hardware Ray Tracing Benchmark',
-        desc: 'Stress-test your local GPU with honest hardware ray tracing and thermal headroom compute — 60 FPS desktop verified.',
-        targetSelector: '#proof-host-bar',
-        arrowDir: 'top',
-        jump: () => {
-          const proof = document.getElementById('proof');
-          if (proof) proof.scrollIntoView({ behavior: 'smooth' });
         }
       }
     ];
@@ -3587,11 +3548,8 @@
       if (!targetEl) targetEl = tourTrigger;
 
       const rect = targetEl.getBoundingClientRect();
-      const scrollX = window.pageXOffset || document.documentElement.scrollLeft;
-      const scrollY = window.pageYOffset || document.documentElement.scrollTop;
-
-      const targetCenterX = rect.left + rect.width / 2 + scrollX;
-      const targetCenterY = rect.top + rect.height / 2 + scrollY;
+      const targetCenterX = rect.left + rect.width / 2;
+      const targetCenterY = rect.top + rect.height / 2;
 
       // Position beacon dot
       if (tourBeacon) {
@@ -3605,17 +3563,17 @@
 
       if (!isMobile) {
         let cardLeft = targetCenterX - cardWidth / 2;
-        cardLeft = Math.max(16, Math.min(cardLeft, window.innerWidth + scrollX - cardWidth - 16));
+        cardLeft = Math.max(16, Math.min(cardLeft, window.innerWidth - cardWidth - 16));
 
         let cardTop = targetCenterY + 24;
         let arrowClass = 'tour-guide__arrow--top';
 
         if (step.arrowDir === 'bottom' || (rect.bottom + 220 > window.innerHeight && rect.top > 240)) {
-          cardTop = targetCenterY - 240;
+          cardTop = Math.max(16, targetCenterY - 240);
           arrowClass = 'tour-guide__arrow--bottom';
         } else if (step.arrowDir === 'right' && rect.right > window.innerWidth - 380) {
-          cardLeft = targetCenterX - cardWidth - 36;
-          cardTop = targetCenterY - 60;
+          cardLeft = Math.max(16, targetCenterX - cardWidth - 36);
+          cardTop = Math.max(16, targetCenterY - 60);
           arrowClass = 'tour-guide__arrow--right';
         }
 
@@ -3624,6 +3582,15 @@
 
         if (tourArrow) {
           tourArrow.className = 'tour-guide__arrow ' + arrowClass;
+          if (arrowClass === 'tour-guide__arrow--top' || arrowClass === 'tour-guide__arrow--bottom') {
+            const arrowX = Math.max(16, Math.min(cardWidth - 24, targetCenterX - cardLeft));
+            tourArrow.style.left = `${Math.round(arrowX)}px`;
+            tourArrow.style.top = '';
+          } else if (arrowClass === 'tour-guide__arrow--right' || arrowClass === 'tour-guide__arrow--left') {
+            const arrowY = Math.max(16, Math.min(180, targetCenterY - cardTop));
+            tourArrow.style.top = `${Math.round(arrowY)}px`;
+            tourArrow.style.left = '';
+          }
         }
       }
     };
@@ -3638,7 +3605,7 @@
       if (tourDesc) tourDesc.innerHTML = step.desc;
 
       if (tourNextBtn) {
-        tourNextBtn.textContent = idx === tourSteps.length - 1 ? 'Finish ✓' : 'Next →';
+        tourNextBtn.textContent = idx === tourSteps.length - 1 ? 'Finish' : 'Next →';
       }
 
       positionGuide(step);
@@ -3745,6 +3712,13 @@
     // Reposition guide on resize / scroll
     window.addEventListener('resize', () => {
       if (tourActive) renderStep(currentStepIndex);
+    }, { passive: true });
+
+    window.addEventListener('scroll', () => {
+      if (tourActive) {
+        const step = tourSteps[currentStepIndex];
+        if (step) positionGuide(step);
+      }
     }, { passive: true });
 
     // First-time scroll discovery (activates once on initial pass if never seen or skipped)

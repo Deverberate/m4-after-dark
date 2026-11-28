@@ -7034,7 +7034,8 @@ html.soundtrack-open body {
   top: 72px;
   right: 24px;
   z-index: 998;
-  width: min(340px, calc(100vw - 32px));
+  width: auto;
+  max-width: min(460px, calc(100vw - 32px));
   background: rgba(8, 12, 16, 0.88);
   border: 1px solid rgba(var(--rs-accent-rgb), 0.35);
   border-radius: 8px;
@@ -7065,13 +7066,50 @@ html.soundtrack-open body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.55rem 0.75rem;
+  gap: 0.55rem;
+  padding: 0.45rem 0.65rem;
   background: rgba(255, 255, 255, 0.03);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   border-top-left-radius: 7px;
   border-top-right-radius: 7px;
   cursor: grab;
+}
+
+.classified-note__tour-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.35rem 0.75rem;
+  background: rgba(var(--rs-accent-rgb), 0.12);
+  border: 1px solid rgba(var(--rs-accent-rgb), 0.35);
+  border-radius: 999px;
+  color: var(--ice);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.classified-note__tour-btn:hover {
+  background: rgba(var(--rs-accent-rgb), 0.22);
+  border-color: var(--rs-accent);
+  box-shadow: 0 0 10px rgba(var(--rs-accent-rgb), 0.35);
+}
+
+.classified-note__tour-btn:focus-visible {
+  outline: 2px solid var(--rs-accent);
+  outline-offset: 1px;
+}
+
+.classified-note__tour-btn.has-idle-pulse .btn--tour-cta__pulse {
+  opacity: 1;
+  animation: tourIdlePulse 1.8s infinite ease-in-out;
 }
 
 .classified-note.is-dragging .classified-note__bar {
@@ -7191,11 +7229,8 @@ html.soundtrack-open body {
 
 /* Interactive Arrow Guide & Beacon */
 .tour-guide {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  position: fixed;
+  inset: 0;
   pointer-events: none;
   z-index: 999;
 }
@@ -7205,7 +7240,7 @@ html.soundtrack-open body {
 }
 
 .tour-guide__beacon {
-  position: absolute;
+  position: fixed;
   width: 32px;
   height: 32px;
   transform: translate(-50%, -50%);
@@ -7246,10 +7281,10 @@ html.soundtrack-open body {
 }
 
 .tour-guide__card {
-  position: absolute;
+  position: fixed;
   pointer-events: auto;
   width: min(360px, calc(100vw - 32px));
-  background: rgba(7, 10, 14, 0.92);
+  background: rgba(7, 10, 14, 0.94);
   border: 1px solid rgba(var(--rs-accent-rgb), 0.45);
   border-radius: 10px;
   padding: 1.1rem 1.25rem;
