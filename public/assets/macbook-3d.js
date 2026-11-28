@@ -112,8 +112,9 @@
       lenis = new Lenis({
         lerp: 0.10,
         smoothWheel: true,
-        wheelMultiplier: 1.25,
-        touchMultiplier: 1.8
+        wheelMultiplier: 1.15,
+        touchMultiplier: 0,
+        syncTouch: false
       });
       if (window.location.hash === '#wayne-terminal-section') {
         try {
@@ -125,7 +126,7 @@
       }
       lenis.on('scroll', ScrollTrigger.update);
       gsap.ticker.add((time) => lenis.raf(time * 1000));
-      gsap.ticker.lagSmoothing(0);
+      gsap.ticker.lagSmoothing(500, 33);
     }
 
     // WebGL Capability Gate
@@ -180,7 +181,7 @@
     }
 
     const qualityTier = detectQualityTier();
-    const isLowTier = qualityTier === 'low';
+    const isLowTier = qualityTier === 'low' || isNarrow();
     let effectsReduced = isLowTier;
 
     const camera = new THREE.PerspectiveCamera(
@@ -194,10 +195,10 @@
       canvas: canvasEl,
       antialias: !isLowTier,
       alpha: true,
-      powerPreference: 'high-performance'
+      powerPreference: isLowTier ? 'default' : 'high-performance'
     });
-    const maxDpr = isLowTier ? 1 : 1.5;
-    let adaptiveDpr = isLowTier ? 1 : Math.min(window.devicePixelRatio || 1, maxDpr);
+    const maxDpr = isLowTier ? 1.0 : (window.innerWidth < 1024 ? 1.15 : 1.35);
+    let adaptiveDpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     let slowFrames = 0;
 
     function applyQualityEffects() {
@@ -213,7 +214,7 @@
       if (dt > 0.024) slowFrames++;
       else slowFrames = Math.max(0, slowFrames - 1);
 
-      if (slowFrames > 45) {
+      if (slowFrames > 20) {
         if (adaptiveDpr > 1) {
           adaptiveDpr = Math.max(1, adaptiveDpr - 0.25);
           renderer.setPixelRatio(adaptiveDpr);
@@ -2263,10 +2264,10 @@
         }
       }
 
-      if (animState.screenPower > 0.02) {
+      if (animState.screenPower > 0.05 && animState.hingeDeg > 15) {
         radarAngle += 0.035;
-        const screenStepMs = isNarrow() ? 80 : 40;
-        if (screenDirty || (nowMs - lastScreenDrawMs) >= screenStepMs) {
+        const screenStepMs = isNarrow() ? 120 : 50;
+        if (!isDraggingOrbit && (screenDirty || (nowMs - lastScreenDrawMs) >= screenStepMs)) {
           drawXdrRadar(animState.screenPower, nowMs);
           lastScreenDrawMs = nowMs;
         }
@@ -2312,32 +2313,16 @@
         });
       }
 
-      if (!effectsReduced && ashParticles.visible) {
-        const nowSec = performance.now() * 0.001;
-
-        // Cursor-reactive particle field with velocity vector inertia and atmospheric drift
+      if (!effectsReduced && ashParticles && ashParticles.visible) {
         cursorVel.x += (targetCursorVel.x - cursorVel.x) * 0.08;
         cursorVel.y += (targetCursorVel.y - cursorVel.y) * 0.08;
         targetCursorVel.x *= 0.93;
         targetCursorVel.y *= 0.93;
 
-        const posArr = pGeo.attributes.position.array;
-        for (let i = 0; i < particleCount; i++) {
-          const idx = i * 3;
-          posArr[idx + 1] -= 0.008;
-
-          // Inertial velocity reaction + organic sinusoidal turbulence
-          posArr[idx] += cursorVel.x * 0.028 + Math.sin(nowSec * 1.6 + i) * 0.0012;
-          posArr[idx + 1] -= cursorVel.y * 0.024;
-          posArr[idx + 2] += (cursorVel.x - cursorVel.y) * 0.012;
-
-          if (posArr[idx + 1] < -4.5) posArr[idx + 1] = 4.5;
-          if (posArr[idx + 1] > 4.5) posArr[idx + 1] = -4.5;
-          if (posArr[idx] < -7.5) posArr[idx] = 7.5;
-          if (posArr[idx] > 7.5) posArr[idx] = -7.5;
-        }
-        pGeo.attributes.position.needsUpdate = true;
-        ashParticles.rotation.y += 0.0004 + cursorVel.x * 0.0006;
+        // Smooth GPU transform update with zero CPU vertex buffer mutations
+        ashParticles.rotation.y += 0.0006 + cursorVel.x * 0.0008;
+        ashParticles.position.x = cursorVel.x * 0.12;
+        ashParticles.position.y = Math.sin(performance.now() * 0.0005) * 0.06 - cursorVel.y * 0.08;
       }
 
       const targetX = animState.camTargetX + inspectNudge.x;

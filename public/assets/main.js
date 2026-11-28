@@ -2848,9 +2848,10 @@
     resizeArkhamCanvas();
     window.addEventListener('resize', resizeArkhamCanvas, { passive: true });
 
-    // Snowflakes capped at 40 on mobile and 80 on desktop (small, slow drift)
-    const MAX_SNOW = 80;
-    const getActiveSnowCount = () => (window.innerWidth < 768 ? 40 : 80);
+    // Snowflakes capped at 20 on mobile and 40 on desktop (batch-rendered for 60fps locked)
+    const isMobileVfx = window.innerWidth < 768;
+    const MAX_SNOW = isMobileVfx ? 20 : 40;
+    const getActiveSnowCount = () => (window.innerWidth < 768 ? 20 : 40);
     const snowflakes = [];
     for (let i = 0; i < MAX_SNOW; i++) {
       snowflakes.push({
@@ -2865,8 +2866,8 @@
       });
     }
 
-    // Ash Embers (16 subtle particles drifting upward)
-    const NUM_EMBERS = 16;
+    // Ash Embers (8 on desktop, 4 on mobile)
+    const NUM_EMBERS = isMobileVfx ? 4 : 8;
     const embers = [];
     for (let i = 0; i < NUM_EMBERS; i++) {
       embers.push({
@@ -2894,14 +2895,21 @@
       targetMy = (e.clientY / window.innerHeight - 0.5) * 2;
     }, { passive: true });
 
-    // Scroll Velocity Wind Draft
+    // Scroll Velocity Wind Draft & Scroll Jitter Throttling
     let lastScrollY = window.scrollY || window.pageYOffset || 0;
     let scrollVelocity = 0;
+    let isUserScrolling = false;
+    let userScrollTimer = null;
 
     window.addEventListener('scroll', () => {
       const currentY = window.scrollY || window.pageYOffset || 0;
       scrollVelocity = currentY - lastScrollY;
       lastScrollY = currentY;
+      isUserScrolling = true;
+      if (userScrollTimer) clearTimeout(userScrollTimer);
+      userScrollTimer = setTimeout(() => {
+        isUserScrolling = false;
+      }, 100);
     }, { passive: true });
 
     let vfxStartTime = performance.now();
@@ -2935,6 +2943,8 @@
       const elapsed = (timestamp - vfxStartTime) / 1000;
       const activeSnow = getActiveSnowCount();
 
+      // Batch all snowflakes into a single path for 1 draw call
+      aCtx.beginPath();
       for (let i = 0; i < activeSnow; i++) {
         const s = snowflakes[i];
         if (isMotionActive) {
@@ -2950,15 +2960,17 @@
           if (s.x > cWidth + 10) s.x = -10;
           else if (s.x < -10) s.x = cWidth + 10;
         }
-
-        aCtx.beginPath();
+        aCtx.moveTo(s.x + s.radius, s.y);
         aCtx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
-        aCtx.fillStyle = `rgba(230, 237, 241, ${s.alpha})`;
-        aCtx.fill();
       }
+      aCtx.fillStyle = 'rgba(230, 237, 241, 0.35)';
+      aCtx.fill();
 
+      // Batch all embers into a single path for 1 draw call
       const isBatTheme = root.getAttribute('data-theme') === 'batcomputer';
-      for (let i = 0; i < NUM_EMBERS; i++) {
+      const activeEmbers = Math.min(embers.length, isMobileVfx ? 4 : 8);
+      aCtx.beginPath();
+      for (let i = 0; i < activeEmbers; i++) {
         const em = embers[i];
         if (isMotionActive) {
           em.y += em.speedY - (scrollDraft * 0.25);
@@ -2975,24 +2987,24 @@
             em.x = Math.random() * cWidth;
           }
         }
-
-        const lifeRatio = 1 - (em.life / em.maxLife);
-        const emberAlpha = Math.max(0, em.alpha * lifeRatio);
-
-        aCtx.beginPath();
+        aCtx.moveTo(em.x + em.radius, em.y);
         aCtx.arc(em.x, em.y, em.radius, 0, Math.PI * 2);
-        aCtx.fillStyle = isBatTheme ? `rgba(255, 42, 42, ${emberAlpha})` : `rgba(56, 189, 248, ${emberAlpha * 0.7})`;
-        aCtx.fill();
       }
+      aCtx.fillStyle = isBatTheme ? 'rgba(255, 42, 42, 0.45)' : 'rgba(56, 189, 248, 0.38)';
+      aCtx.fill();
     };
 
     let lastVfxDrawMs = 0;
-    let vfxPausedByStage = false;
+    let isHeroVisible = true;
 
     const renderArkhamVFX = (timestamp) => {
       vfxRaf = 0;
-      if (document.hidden || !motionEnabled || prefersReducedMotion() || vfxPausedByStage) return;
-      if (cWidth < 768 && timestamp - lastVfxDrawMs < 32) {
+      if (document.hidden || !motionEnabled || prefersReducedMotion() || !isHeroVisible) return;
+      if (isUserScrolling) {
+        vfxRaf = requestAnimationFrame(renderArkhamVFX);
+        return;
+      }
+      if (cWidth < 768 && timestamp - lastVfxDrawMs < 33) {
         vfxRaf = requestAnimationFrame(renderArkhamVFX);
         return;
       }
@@ -3002,26 +3014,26 @@
     };
 
     const syncArkhamVFX = () => {
-      if (!document.hidden && motionEnabled && !prefersReducedMotion() && !vfxPausedByStage) {
+      if (!document.hidden && motionEnabled && !prefersReducedMotion() && isHeroVisible) {
         if (!vfxRaf) vfxRaf = requestAnimationFrame(renderArkhamVFX);
       } else {
         if (vfxRaf) {
           cancelAnimationFrame(vfxRaf);
           vfxRaf = 0;
         }
-        if (!document.hidden && !vfxPausedByStage) drawArkhamVFXFrame(performance.now());
+        if (!document.hidden && isHeroVisible) drawArkhamVFXFrame(performance.now());
       }
     };
 
-    const stageElForVfx = document.getElementById('teardown-stage');
-    if (stageElForVfx && 'IntersectionObserver' in window) {
+    const heroElForVfx = document.getElementById('hero');
+    if (heroElForVfx && 'IntersectionObserver' in window) {
       new IntersectionObserver(
         (entries) => {
-          vfxPausedByStage = entries.some((entry) => entry.isIntersecting);
+          isHeroVisible = entries.some((entry) => entry.isIntersecting);
           syncArkhamVFX();
         },
-        { threshold: 0.05 }
-      ).observe(stageElForVfx);
+        { threshold: 0.01, rootMargin: '100px 0px' }
+      ).observe(heroElForVfx);
     }
 
     document.addEventListener('visibilitychange', syncArkhamVFX);
@@ -3138,10 +3150,20 @@
         reticleRaf = 0;
         return;
       }
-      ringX += (targetX - ringX) * 0.18;
-      ringY += (targetY - ringY) * 0.18;
+      const dx = targetX - ringX;
+      const dy = targetY - ringY;
+      ringX += dx * 0.22;
+      ringY += dy * 0.22;
       if (dotEl) dotEl.style.transform = `translate3d(${targetX}px, ${targetY}px, 0)`;
-      if (ringEl) ringEl.style.transform = `translate3d(${ringX.toFixed(2)}px, ${ringY.toFixed(2)}px, 0)`;
+      if (ringEl) ringEl.style.transform = `translate3d(${ringX.toFixed(1)}px, ${ringY.toFixed(1)}px, 0)`;
+
+      // Idle sleep when ring settles on cursor
+      if (Math.abs(dx) < 0.2 && Math.abs(dy) < 0.2) {
+        ringX = targetX;
+        ringY = targetY;
+        reticleRaf = 0;
+        return;
+      }
       reticleRaf = requestAnimationFrame(renderReticle);
     };
 
@@ -3329,44 +3351,68 @@
   const noteToggle = document.getElementById('classified-note-toggle');
   const noteBody = document.getElementById('classified-note-body');
   const noteClose = document.getElementById('classified-note-close');
+  const headerNoteTrigger = document.getElementById('header-note-trigger');
 
   if (noteEl && noteHeader) {
-    let isDismissed = false;
-    try {
-      isDismissed = localStorage.getItem('m4_disclaimer_dismissed') === '1';
-    } catch (_) {}
+    // Note is visible by default so users always find the disclaimer and 30-sec tour
+    noteEl.hidden = false;
+    noteEl.classList.remove('is-dismissed');
 
-    if (isDismissed) {
-      noteEl.hidden = true;
-    } else {
-      noteEl.hidden = false;
-
-      // Expand / Collapse details
-      if (noteToggle && noteBody) {
-        noteToggle.addEventListener('click', (e) => {
-          e.stopPropagation();
+    // Header NOTE button toggles or restores the disclaimer note
+    if (headerNoteTrigger) {
+      headerNoteTrigger.addEventListener('click', () => {
+        if (noteEl.hidden || noteEl.classList.contains('is-dismissed')) {
+          noteEl.hidden = false;
+          noteEl.classList.remove('is-dismissed');
+          if (noteBody) {
+            noteBody.hidden = false;
+            noteEl.classList.add('is-expanded');
+            if (noteToggle) noteToggle.setAttribute('aria-expanded', 'true');
+          }
+          headerNoteTrigger.setAttribute('aria-expanded', 'true');
+        } else if (noteBody) {
           const isExpanded = !noteBody.hidden;
           noteBody.hidden = isExpanded;
           noteEl.classList.toggle('is-expanded', !isExpanded);
-          noteToggle.setAttribute('aria-expanded', String(!isExpanded));
-          if (window.wayneAudio) window.wayneAudio.play('click');
-        });
-      }
+          if (noteToggle) noteToggle.setAttribute('aria-expanded', String(!isExpanded));
+          headerNoteTrigger.setAttribute('aria-expanded', String(!isExpanded));
+        }
+        noteEl.classList.remove('note-highlight-pulse');
+        void noteEl.offsetWidth;
+        noteEl.classList.add('note-highlight-pulse');
+        setTimeout(() => noteEl.classList.remove('note-highlight-pulse'), 1200);
+        if (window.wayneAudio) window.wayneAudio.play('click');
+      });
+    }
 
-      // Dismiss / Close
-      if (noteClose) {
-        noteClose.addEventListener('click', (e) => {
-          e.stopPropagation();
-          noteEl.classList.add('is-dismissed');
-          try {
-            localStorage.setItem('m4_disclaimer_dismissed', '1');
-          } catch (_) {}
-          if (window.wayneAudio) window.wayneAudio.play('chirp');
-          setTimeout(() => {
-            noteEl.hidden = true;
-          }, 320);
-        });
-      }
+    // Expand / Collapse details
+    if (noteToggle && noteBody) {
+      noteToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isExpanded = !noteBody.hidden;
+        noteBody.hidden = isExpanded;
+        noteEl.classList.toggle('is-expanded', !isExpanded);
+        noteToggle.setAttribute('aria-expanded', String(!isExpanded));
+        if (headerNoteTrigger) headerNoteTrigger.setAttribute('aria-expanded', String(!isExpanded));
+        if (window.wayneAudio) window.wayneAudio.play('click');
+      });
+    }
+
+    // Dismiss / Close
+    if (noteClose) {
+      noteClose.addEventListener('click', (e) => {
+        e.stopPropagation();
+        noteEl.classList.add('is-dismissed');
+        try {
+          localStorage.setItem('m4_disclaimer_dismissed', '1');
+        } catch (_) {}
+        if (headerNoteTrigger) headerNoteTrigger.setAttribute('aria-expanded', 'false');
+        if (window.wayneAudio) window.wayneAudio.play('chirp');
+        setTimeout(() => {
+          noteEl.hidden = true;
+        }, 320);
+      });
+    }
 
       // Smooth pointer dragging with viewport boundary clamping
       let isDragging = false;
@@ -3424,7 +3470,6 @@
         window.addEventListener('pointercancel', onPointerUp);
       });
     }
-  }
 
   /* ----------------------------------------------------------------------
      Interactive Arrow Guide // 30-Second Scroll-Based Tour Engine
