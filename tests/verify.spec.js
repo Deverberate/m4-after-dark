@@ -33,7 +33,7 @@ test.describe('Tier 1: Static Hardening & Web Interface Guidelines (@tier1 @m1)'
   });
 
   test('[F1] Typography: non-breaking spaces before units in text content', async ({ page }) => {
-    await page.goto('/');
+    page.on('console', m => console.log('[PAGE]', m.text())); page.on('pageerror', e => console.log('[PAGE-ERR]', e)); await page.goto('/');
     const html = await page.content();
 
     // Verify key unit patterns do not have breaking spaces in critical spec elements
@@ -608,9 +608,74 @@ test.describe('Tier 4: Visual Screenshots & Real-World User Scenarios (@tier4)',
     await expect(page.locator('input[name="workload"][value="extreme"]')).toBeChecked();
     await expect(page.locator('#fit-name')).toHaveText('Batcomputer Overdrive');
 
-    // Change to everyday
+    // Change to everyday. It is the default profile, so the canonical URL
+    // intentionally omits the workload param rather than writing "everyday".
     await page.locator('input[name="workload"][value="everyday"]').check({ force: true });
-    expect(page.url()).toContain('workload=everyday');
+    expect(page.url()).not.toContain('workload=');
     await expect(page.locator('#fit-name')).toHaveText('Stealth Recon');
+  });
+
+  test('[Guided Tour & Note] 30-Second Tour, Draggable Disclaimer Note, and Soundstage scroll isolation', async ({ page }) => {
+    await page.goto('/');
+
+    // 1. Check Floating Draggable Disclaimer Note
+    const note = page.locator('#classified-disclaimer-note');
+    await expect(note).toBeVisible();
+
+    const noteToggle = page.locator('#classified-note-toggle');
+    const noteBody = page.locator('#classified-note-body');
+    await expect(noteBody).toBeHidden();
+
+    // Toggle expand
+    await noteToggle.click();
+    await expect(noteBody).toBeVisible();
+    await expect(noteBody).toContainText('NON-COMMERCIAL STUDENT SHOWCASE');
+
+    // Dismiss note
+    const noteClose = page.locator('#classified-note-close');
+    await noteClose.click();
+    await page.waitForTimeout(400);
+    await expect(note).toBeHidden();
+
+    const noteDismissed = await page.evaluate(() => localStorage.getItem('m4_disclaimer_dismissed'));
+    expect(noteDismissed).toBe('1');
+
+    // 2. Check 30-Second Tour Trigger
+    const tourTrigger = page.locator('#hero-tour-trigger');
+    await expect(tourTrigger).toBeVisible();
+    const triggerBox = await tourTrigger.boundingBox();
+    expect(triggerBox?.height).toBeGreaterThanOrEqual(44);
+
+    // Open tour
+    await tourTrigger.click();
+    const tourCallout = page.locator('#guided-tour-callout');
+    await expect(tourCallout).toBeVisible();
+
+    const tourBadge = page.locator('#tour-guide-step-badge');
+    await expect(tourBadge).toHaveText(/STEP 1 OF 6/i);
+
+    // Advance step
+    const nextBtn = page.locator('#tour-guide-next');
+    await nextBtn.click();
+    await expect(tourBadge).toHaveText(/STEP 2 OF 6/i);
+
+    // Close with Esc
+    await page.keyboard.press('Escape');
+    await expect(tourCallout).toBeHidden();
+
+    // Re-open and click 'Seen it'
+    await tourTrigger.click();
+    await expect(tourCallout).toBeVisible();
+
+    const seenBtn = page.locator('#tour-guide-seen');
+    await seenBtn.click();
+    await expect(tourCallout).toBeHidden();
+
+    const tourSeenPref = await page.evaluate(() => localStorage.getItem('m4_tour_seen'));
+    expect(tourSeenPref).toBe('1');
+
+    // 3. Soundstage Drawer scroll isolation
+    const soundDrawer = page.locator('#soundtrack-drawer');
+    await expect(soundDrawer).toHaveAttribute('data-lenis-prevent', '');
   });
 });

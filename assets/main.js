@@ -115,8 +115,12 @@
         const stored = localStorage.getItem(this.storageKey);
         const reducedMotion = prefersReducedMotion();
 
-        // Muted by default per config; strictly disabled under reduced motion
-        this.enabled = (!reducedMotion && !mutedByDefault && stored === 'true');
+        // If user explicitly saved preference, honor it; otherwise default to muted per config
+        if (stored !== null) {
+          this.enabled = (!reducedMotion && stored === 'true');
+        } else {
+          this.enabled = (!reducedMotion && !mutedByDefault);
+        }
         this.syncUI();
       } catch (e) {
         console.warn('Web Audio init failed', e);
@@ -1714,15 +1718,16 @@
     const isVisible = footerRect.top < window.innerHeight && footerRect.bottom > 0;
     if (!isVisible && !footerIsIntersecting) {
       hudTray.style.transform = '';
-      hudTray.classList.remove('hud-tray--open-down');
+      hudTray.classList.remove('hud-tray--open-down', 'is-clamped');
       return;
     }
     const overlap = Math.max(0, window.innerHeight - footerRect.top);
     if (overlap <= 0) {
       hudTray.style.transform = '';
-      hudTray.classList.remove('hud-tray--open-down');
+      hudTray.classList.remove('hud-tray--open-down', 'is-clamped');
       return;
     }
+    hudTray.classList.add('is-clamped');
     const headerRect = header ? header.getBoundingClientRect() : { height: 84, bottom: 84 };
     const headerHeight = headerRect.height || 84;
     const maxTranslate = Math.max(0, window.innerHeight - (headerHeight + 64));
@@ -2520,6 +2525,7 @@
     drawerEl.inert = false;
     drawerEl.classList.add('is-open');
     backdropEl.classList.add('is-open');
+    document.documentElement.classList.add('soundtrack-open');
     drawerEl.setAttribute('aria-hidden', 'false');
     triggerEl.setAttribute('aria-expanded', 'true');
     wayneAudio.play('chirp');
@@ -2533,6 +2539,7 @@
     if (!drawerEl || !backdropEl || !triggerEl) return;
     drawerEl.classList.remove('is-open');
     backdropEl.classList.remove('is-open');
+    document.documentElement.classList.remove('soundtrack-open');
     drawerEl.setAttribute('aria-hidden', 'true');
     drawerEl.inert = true;
     triggerEl.setAttribute('aria-expanded', 'false');
@@ -2540,6 +2547,15 @@
     triggerHaptic('micro');
     syncVisualizerLoop();
     triggerEl.focus();
+  }
+
+  if (drawerEl) {
+    drawerEl.addEventListener('wheel', (e) => {
+      e.stopPropagation();
+    }, { passive: false });
+    drawerEl.addEventListener('touchmove', (e) => {
+      e.stopPropagation();
+    }, { passive: true });
   }
 
   if (triggerEl) {
@@ -3304,6 +3320,456 @@
   }
 
   initCryoIntro();
+
+  /* ----------------------------------------------------------------------
+     Floating Classified Note // Non-Commercial Fair Use Disclaimer
+  ---------------------------------------------------------------------- */
+  const noteEl = document.getElementById('classified-disclaimer-note');
+  const noteHeader = document.getElementById('classified-note-header');
+  const noteToggle = document.getElementById('classified-note-toggle');
+  const noteBody = document.getElementById('classified-note-body');
+  const noteClose = document.getElementById('classified-note-close');
+
+  if (noteEl && noteHeader) {
+    let isDismissed = false;
+    try {
+      isDismissed = localStorage.getItem('m4_disclaimer_dismissed') === '1';
+    } catch (_) {}
+
+    if (isDismissed) {
+      noteEl.hidden = true;
+    } else {
+      noteEl.hidden = false;
+
+      // Expand / Collapse details
+      if (noteToggle && noteBody) {
+        noteToggle.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isExpanded = !noteBody.hidden;
+          noteBody.hidden = isExpanded;
+          noteEl.classList.toggle('is-expanded', !isExpanded);
+          noteToggle.setAttribute('aria-expanded', String(!isExpanded));
+          if (window.wayneAudio) window.wayneAudio.play('click');
+        });
+      }
+
+      // Dismiss / Close
+      if (noteClose) {
+        noteClose.addEventListener('click', (e) => {
+          e.stopPropagation();
+          noteEl.classList.add('is-dismissed');
+          try {
+            localStorage.setItem('m4_disclaimer_dismissed', '1');
+          } catch (_) {}
+          if (window.wayneAudio) window.wayneAudio.play('chirp');
+          setTimeout(() => {
+            noteEl.hidden = true;
+          }, 320);
+        });
+      }
+
+      // Smooth pointer dragging with viewport boundary clamping
+      let isDragging = false;
+      let startPointerX = 0;
+      let startPointerY = 0;
+      let initialLeft = 0;
+      let initialTop = 0;
+
+      const onPointerMove = (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - startPointerX;
+        const dy = e.clientY - startPointerY;
+        const noteWidth = noteEl.offsetWidth || 320;
+        const noteHeight = noteEl.offsetHeight || 50;
+        const maxLeft = Math.max(0, window.innerWidth - noteWidth - 8);
+        const maxTop = Math.max(0, window.innerHeight - noteHeight - 8);
+
+        const newLeft = Math.min(Math.max(8, initialLeft + dx), maxLeft);
+        const newTop = Math.min(Math.max(8, initialTop + dy), maxTop);
+
+        noteEl.style.left = `${Math.round(newLeft)}px`;
+        noteEl.style.top = `${Math.round(newTop)}px`;
+        noteEl.style.right = 'auto';
+        noteEl.style.bottom = 'auto';
+      };
+
+      const onPointerUp = (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        noteEl.classList.remove('is-dragging');
+        try {
+          noteHeader.releasePointerCapture(e.pointerId);
+        } catch (_) {}
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
+        window.removeEventListener('pointercancel', onPointerUp);
+      };
+
+      noteHeader.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('#classified-note-toggle') || e.target.closest('#classified-note-close')) return;
+        isDragging = true;
+        noteEl.classList.add('is-dragging');
+        startPointerX = e.clientX;
+        startPointerY = e.clientY;
+        const rect = noteEl.getBoundingClientRect();
+        initialLeft = rect.left;
+        initialTop = rect.top;
+
+        try {
+          noteHeader.setPointerCapture(e.pointerId);
+        } catch (_) {}
+
+        window.addEventListener('pointermove', onPointerMove, { passive: true });
+        window.addEventListener('pointerup', onPointerUp);
+        window.addEventListener('pointercancel', onPointerUp);
+      });
+    }
+  }
+
+  /* ----------------------------------------------------------------------
+     Interactive Arrow Guide // 30-Second Scroll-Based Tour Engine
+  ---------------------------------------------------------------------- */
+  const tourTrigger = document.getElementById('hero-tour-trigger');
+  const tourPulse = document.getElementById('hero-tour-pulse');
+  const tourContainer = document.getElementById('guided-tour-callout');
+  const tourBeacon = document.getElementById('tour-guide-beacon');
+  const tourCard = document.getElementById('tour-guide-card');
+  const tourArrow = document.getElementById('tour-guide-arrow');
+  const tourBadge = document.getElementById('tour-guide-step-badge');
+  const tourClose = document.getElementById('tour-guide-close');
+  const tourTitle = document.getElementById('tour-guide-title');
+  const tourDesc = document.getElementById('tour-guide-desc');
+  const tourSeenBtn = document.getElementById('tour-guide-seen');
+  const tourSkipBtn = document.getElementById('tour-guide-skip');
+  const tourJumpBtn = document.getElementById('tour-guide-jump');
+  const tourNextBtn = document.getElementById('tour-guide-next');
+
+  if (tourTrigger && tourContainer && tourCard) {
+    let currentStepIndex = 0;
+    let tourActive = false;
+    let autoTourActive = false;
+    let idleTimer = null;
+
+    const tourSteps = [
+      {
+        id: 'reality',
+        badge: 'STEP 1 OF 6',
+        title: 'Tactical Reality Switch',
+        desc: 'Press <strong>[T]</strong> or tap the header switch to engage Batcomputer mode with custom WebGL die lighting and procedural audio.',
+        targetSelector: '#reality-switch',
+        arrowDir: 'top',
+        jump: () => {
+          const realityBtn = document.getElementById('hero-reality-cta') || document.getElementById('reality-switch');
+          if (realityBtn) realityBtn.click();
+        }
+      },
+      {
+        id: 'soundstage',
+        badge: 'STEP 2 OF 6',
+        title: 'Soundstage Audio Synthesizer',
+        desc: 'Slide out the flank soundstage to mix zero-asset Web Audio ambient drones, acoustic turbine filters, and live frequency analysis.',
+        targetSelector: '#soundtrack-trigger',
+        arrowDir: 'right',
+        jump: () => {
+          openSoundtrackDrawer();
+        }
+      },
+      {
+        id: 'teardown-orbit',
+        badge: 'STEP 3 OF 6',
+        title: 'Interactive 3D Teardown & 360° Orbit',
+        desc: 'Switch ON <strong>360° ORBIT</strong> to unlock free 3D rotation! Drag to rotate, mouse wheel or spread/pinch to zoom in/out, and click 01–04 to morph shapes in 360° view.',
+        targetSelector: '#teardown-orbit-toggle',
+        arrowDir: 'bottom',
+        jump: () => {
+          const stage = document.getElementById('teardown-stage');
+          if (stage) {
+            stage.scrollIntoView({ behavior: 'smooth' });
+            setTimeout(() => {
+              const orbitBtn = document.getElementById('teardown-orbit-toggle');
+              if (orbitBtn && orbitBtn.getAttribute('aria-pressed') !== 'true') {
+                orbitBtn.click();
+              }
+              const scrubExploded = document.querySelector('.teardown-scrubber__btn[data-target-stage="teardown"]');
+              if (scrubExploded) scrubExploded.click();
+            }, 600);
+          }
+        }
+      },
+      {
+        id: 'reticles',
+        badge: 'STEP 4 OF 6',
+        title: 'Chassis Hardware Reticles',
+        desc: 'Tap interactive HUD crosshairs on the unibody chassis to declassify M4 thermal architecture, Liquid Retina XDR, and acoustic chambers.',
+        targetSelector: '.pin[data-pin="hero-1"]',
+        arrowDir: 'top',
+        jump: () => {
+          const pin = document.querySelector('.pin[data-pin="hero-1"]');
+          if (pin) {
+            pin.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            pin.click();
+          }
+        }
+      },
+      {
+        id: 'telemetry',
+        badge: 'STEP 5 OF 6',
+        title: 'Real-Time Telemetry HUD',
+        desc: 'Gliding bottom telemetry pill tracking scroll coordinates, Gotham time, and audio channels. Tap to expand multi-channel system metrics.',
+        targetSelector: '#telemetry-toggle',
+        arrowDir: 'bottom',
+        jump: () => {
+          const toggle = document.getElementById('telemetry-toggle');
+          if (toggle) toggle.click();
+        }
+      },
+      {
+        id: 'benchmark',
+        badge: 'STEP 6 OF 6',
+        title: 'Live Hardware Ray Tracing Benchmark',
+        desc: 'Stress-test your local GPU with honest hardware ray tracing and thermal headroom compute — 60 FPS desktop verified.',
+        targetSelector: '#proof-host-bar',
+        arrowDir: 'top',
+        jump: () => {
+          const proof = document.getElementById('proof');
+          if (proof) proof.scrollIntoView({ behavior: 'smooth' });
+        }
+      }
+    ];
+
+    const hasSeenTour = () => {
+      try {
+        return localStorage.getItem('m4_tour_seen') === '1';
+      } catch (_) {
+        return false;
+      }
+    };
+
+    const hasSkippedTour = () => {
+      try {
+        return sessionStorage.getItem('m4_tour_skipped') === '1';
+      } catch (_) {
+        return false;
+      }
+    };
+
+    const markTourSeen = () => {
+      try {
+        localStorage.setItem('m4_tour_seen', '1');
+      } catch (_) {}
+    };
+
+    const markTourSkipped = () => {
+      try {
+        sessionStorage.setItem('m4_tour_skipped', '1');
+      } catch (_) {}
+    };
+
+    // Idle hint pulse after ~5s
+    const resetIdleHint = () => {
+      if (idleTimer) clearTimeout(idleTimer);
+      if (!hasSeenTour() && !tourActive) {
+        idleTimer = setTimeout(() => {
+          if (!hasSeenTour() && !tourActive) {
+            tourTrigger.classList.add('has-idle-pulse');
+          }
+        }, 5000);
+      }
+    };
+
+    ['mousemove', 'keydown', 'touchstart', 'scroll'].forEach((evt) => {
+      window.addEventListener(evt, resetIdleHint, { passive: true, once: false });
+    });
+    resetIdleHint();
+
+    const positionGuide = (step) => {
+      let targetEl = document.querySelector(step.targetSelector);
+      if (!targetEl) targetEl = tourTrigger;
+
+      const rect = targetEl.getBoundingClientRect();
+      const scrollX = window.pageXOffset || document.documentElement.scrollLeft;
+      const scrollY = window.pageYOffset || document.documentElement.scrollTop;
+
+      const targetCenterX = rect.left + rect.width / 2 + scrollX;
+      const targetCenterY = rect.top + rect.height / 2 + scrollY;
+
+      // Position beacon dot
+      if (tourBeacon) {
+        tourBeacon.style.left = `${Math.round(targetCenterX)}px`;
+        tourBeacon.style.top = `${Math.round(targetCenterY)}px`;
+      }
+
+      // Position callout card
+      const cardWidth = Math.min(360, window.innerWidth - 32);
+      const isMobile = window.innerWidth <= 640;
+
+      if (!isMobile) {
+        let cardLeft = targetCenterX - cardWidth / 2;
+        cardLeft = Math.max(16, Math.min(cardLeft, window.innerWidth + scrollX - cardWidth - 16));
+
+        let cardTop = targetCenterY + 24;
+        let arrowClass = 'tour-guide__arrow--top';
+
+        if (step.arrowDir === 'bottom' || (rect.bottom + 220 > window.innerHeight && rect.top > 240)) {
+          cardTop = targetCenterY - 240;
+          arrowClass = 'tour-guide__arrow--bottom';
+        } else if (step.arrowDir === 'right' && rect.right > window.innerWidth - 380) {
+          cardLeft = targetCenterX - cardWidth - 36;
+          cardTop = targetCenterY - 60;
+          arrowClass = 'tour-guide__arrow--right';
+        }
+
+        tourCard.style.left = `${Math.round(cardLeft)}px`;
+        tourCard.style.top = `${Math.round(cardTop)}px`;
+
+        if (tourArrow) {
+          tourArrow.className = 'tour-guide__arrow ' + arrowClass;
+        }
+      }
+    };
+
+    const renderStep = (idx) => {
+      if (idx < 0 || idx >= tourSteps.length) return;
+      currentStepIndex = idx;
+      const step = tourSteps[idx];
+
+      if (tourBadge) tourBadge.textContent = step.badge;
+      if (tourTitle) tourTitle.textContent = step.title;
+      if (tourDesc) tourDesc.innerHTML = step.desc;
+
+      if (tourNextBtn) {
+        tourNextBtn.textContent = idx === tourSteps.length - 1 ? 'Finish ✓' : 'Next →';
+      }
+
+      positionGuide(step);
+    };
+
+    const openTour = (startIdx = 0, auto = false) => {
+      tourActive = true;
+      autoTourActive = auto;
+      tourTrigger.classList.remove('has-idle-pulse');
+      tourTrigger.setAttribute('aria-expanded', 'true');
+      tourContainer.removeAttribute('hidden');
+      renderStep(startIdx);
+      if (window.wayneAudio) window.wayneAudio.play('chirp');
+      if (typeof window.triggerHaptic === 'function') window.triggerHaptic('medium');
+
+      // Scroll target into view if far offscreen
+      const step = tourSteps[startIdx];
+      const targetEl = step ? document.querySelector(step.targetSelector) : null;
+      if (targetEl && !auto) {
+        const rect = targetEl.getBoundingClientRect();
+        if (rect.top < 60 || rect.bottom > window.innerHeight - 60) {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+
+      if (tourCard && !auto) {
+        tourCard.setAttribute('tabindex', '-1');
+        tourCard.focus({ preventScroll: true });
+      }
+    };
+
+    const closeTour = (permanent = false) => {
+      tourActive = false;
+      autoTourActive = false;
+      tourContainer.setAttribute('hidden', '');
+      tourTrigger.setAttribute('aria-expanded', 'false');
+      if (permanent) markTourSeen();
+      if (window.wayneAudio) window.wayneAudio.play('click');
+      tourTrigger.focus({ preventScroll: true });
+    };
+
+    // Trigger button
+    tourTrigger.addEventListener('click', () => {
+      if (tourActive) closeTour(false);
+      else openTour(currentStepIndex, false);
+    });
+
+    // Close button
+    if (tourClose) {
+      tourClose.addEventListener('click', () => closeTour(false));
+    }
+
+    // Skip button
+    if (tourSkipBtn) {
+      tourSkipBtn.addEventListener('click', () => {
+        markTourSkipped();
+        closeTour(false);
+      });
+    }
+
+    // Seen it button
+    if (tourSeenBtn) {
+      tourSeenBtn.addEventListener('click', () => {
+        markTourSeen();
+        closeTour(true);
+      });
+    }
+
+    // Jump button
+    if (tourJumpBtn) {
+      tourJumpBtn.addEventListener('click', () => {
+        const step = tourSteps[currentStepIndex];
+        if (step && typeof step.jump === 'function') {
+          step.jump();
+          if (window.wayneAudio) window.wayneAudio.play('action');
+        }
+      });
+    }
+
+    // Next button
+    if (tourNextBtn) {
+      tourNextBtn.addEventListener('click', () => {
+        if (currentStepIndex < tourSteps.length - 1) {
+          renderStep(currentStepIndex + 1);
+          const nextStep = tourSteps[currentStepIndex];
+          const targetEl = nextStep ? document.querySelector(nextStep.targetSelector) : null;
+          if (targetEl) {
+            targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        } else {
+          markTourSeen();
+          closeTour(true);
+        }
+      });
+    }
+
+    // Escape key closes tour
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && tourActive) {
+        closeTour(false);
+      }
+    });
+
+    // Reposition guide on resize / scroll
+    window.addEventListener('resize', () => {
+      if (tourActive) renderStep(currentStepIndex);
+    }, { passive: true });
+
+    // First-time scroll discovery (activates once on initial pass if never seen or skipped)
+    if (!hasSeenTour() && !hasSkippedTour() && 'IntersectionObserver' in window) {
+      let scrollTourVisited = false;
+      const teardownStage = document.getElementById('teardown-stage');
+
+      const discoveryObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && !scrollTourVisited && !hasSeenTour() && !hasSkippedTour()) {
+            if (entry.target === teardownStage && !tourActive) {
+              scrollTourVisited = true;
+              openTour(2, true); // Point directly to 360° orbit teardown controls
+            }
+          }
+        });
+      }, { threshold: 0.25 });
+
+      window.addEventListener('scroll', () => {
+        if (!scrollTourVisited && !hasSeenTour() && !hasSkippedTour() && teardownStage) {
+          discoveryObserver.observe(teardownStage);
+        }
+      }, { once: true, passive: true });
+    }
+  }
 
   /* ----------------------------------------------------------------------
      Reduced-motion changes follow the OS when no explicit preference is set

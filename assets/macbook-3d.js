@@ -1359,7 +1359,7 @@
 
     let tl = null;
 
-    function applyStage(id, { animate = true } = {}) {
+    function applyStage(id, { animate = true, keepOrbit = false } = {}) {
       const preset = STEP_PRESETS[id];
       if (!preset) return false;
 
@@ -1367,6 +1367,15 @@
       Object.keys(preset).forEach((key) => {
         target[key] = typeof preset[key] === 'function' ? preset[key]() : preset[key];
       });
+
+      const preserveFreeOrbit = freeOrbitActive || keepOrbit;
+      if (preserveFreeOrbit) {
+        delete target.camAzimuthDeg;
+        delete target.camElevation;
+        delete target.camDist;
+        delete target.camTargetX;
+        delete target.camTargetY;
+      }
 
       gsap.killTweensOf(animState);
 
@@ -1393,8 +1402,10 @@
         syncScrubber(idx);
       }
 
-      // A command-driven stage owns the camera until the user physically scrolls.
-      stageLockedByCommand = true;
+      if (!preserveFreeOrbit) {
+        // A command-driven stage owns the camera until the user physically scrolls.
+        stageLockedByCommand = true;
+      }
       screenDirty = true;
       return true;
     }
@@ -1515,7 +1526,8 @@
       });
     }
 
-    scrubberBtns.forEach((btn) => {
+    const stageIdList = ['rest', 'xdr', 'teardown', 'edge'];
+    scrubberBtns.forEach((btn, idx) => {
       btn.addEventListener('click', () => {
         if (stageLockedByCommand) {
           stageLockedByCommand = false;
@@ -1526,10 +1538,21 @@
         const scrollable = Math.max(1, stageEl.offsetHeight - window.innerHeight);
         const targetY = Math.round(stageTop + targetProgress * scrollable);
         gsap.to(orbitOffset, { az: 0, el: 0, duration: 0.45, ease: 'power2.out' });
-        if (lenis && typeof lenis.scrollTo === 'function') {
-          lenis.scrollTo(targetY, { duration: 0.9 });
+
+        if (freeOrbitActive) {
+          // While in 360° orbit, morph the model geometry (hinge, explode, screen, caliper)
+          // immediately to the selected stage while preserving user's active 360° orbit camera!
+          const targetStageId = stageIdList[idx] || 'rest';
+          applyStage(targetStageId, { animate: true, keepOrbit: true });
+          if (window.M4Router) {
+            window.M4Router.navigate({ scene: 'teardown-stage', step: targetStageId }, { push: false, source: 'scrubber' });
+          }
         } else {
-          window.scrollTo({ top: targetY, behavior: 'smooth' });
+          if (lenis && typeof lenis.scrollTo === 'function') {
+            lenis.scrollTo(targetY, { duration: 0.9 });
+          } else {
+            window.scrollTo({ top: targetY, behavior: 'smooth' });
+          }
         }
         if (typeof window.triggerHaptic === 'function') window.triggerHaptic('micro');
         if (window.wayneAudio) window.wayneAudio.play('click');
@@ -1538,7 +1561,16 @@
 
     tl = gsap.timeline({
       onUpdate: () => {
-        if (stageLockedByCommand || freeOrbitActive || isReturningOrbit) return;
+        if (stageLockedByCommand) return;
+        if (freeOrbitActive || isReturningOrbit) {
+          // In free orbit, update model geometry to match scroll progress without hijacking orbit camera
+          animState.hingeDeg = scrollState.hingeDeg;
+          animState.explodeFactor = scrollState.explodeFactor;
+          animState.screenPower = scrollState.screenPower;
+          animState.caliperOpacity = scrollState.caliperOpacity;
+          screenDirty = true;
+          return;
+        }
         Object.assign(animState, scrollState);
         screenDirty = true;
       },

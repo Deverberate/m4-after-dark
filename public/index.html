@@ -14,7 +14,7 @@
   <meta name="theme-color" content="#050607">
 
   <title>M4 After Dark — MacBook Air M4 Concept Study</title>
-  <meta name="description" content="Interactive 3D MacBook Air M4 teardown with a Batcomputer mode and a live device benchmark. Deployed on Embarko.">
+  <meta name="description" content="Interactive 3D concept study of Apple’s MacBook Air M4—10-core CPU, 10-core GPU, 120 GB/s fanless architecture, Reality Switch, and WayneTech CLI.">
   <meta name="author" content="Jonah George Nishant — M4 After Dark">
 
   <link rel="canonical" href="https://after-dark-fawn.vercel.app/">
@@ -72,7 +72,38 @@
   </div>
   <div id="reality-glitch-overlay" class="reality-glitch-overlay" aria-hidden="true"></div>
   <div class="bat-crt-overlay" aria-hidden="true"></div>
+
   <a class="skip-link" href="#main">Skip to main content</a>
+
+  <!-- =====================================================================
+       Floating Classified Note // Non-Commercial Fair Use Disclaimer
+  ====================================================================== -->
+  <aside id="classified-disclaimer-note" class="classified-note" role="complementary" aria-label="Non-commercial Fair Use Disclaimer Note">
+    <div class="classified-note__bar" id="classified-note-header">
+      <div class="classified-note__grip" aria-hidden="true" title="Drag to reposition">
+        <span></span><span></span><span></span>
+      </div>
+      <div class="classified-note__tag">
+        <span class="classified-note__indicator" aria-hidden="true"></span>
+        <span class="classified-note__label">NOTE // FAIR USE DISCLAIMER</span>
+      </div>
+      <div class="classified-note__controls">
+        <button class="classified-note__btn classified-note__btn--toggle" id="classified-note-toggle" type="button" aria-expanded="false" aria-controls="classified-note-body" aria-label="Expand disclaimer details">
+          <span class="classified-note__chevron" aria-hidden="true">▼</span>
+        </button>
+        <button class="classified-note__btn classified-note__btn--close" id="classified-note-close" type="button" aria-label="Dismiss disclaimer note">
+          <span aria-hidden="true">✕</span>
+        </button>
+      </div>
+    </div>
+    <div class="classified-note__content" id="classified-note-body" hidden>
+      <div class="classified-note__badge">INDEPENDENT CONCEPT STUDY</div>
+      <p class="classified-note__text">
+        <strong>NON-COMMERCIAL STUDENT SHOWCASE</strong><br>
+        This website is an independent engineering and design portfolio study built for the Embarko Student Challenge 2026. This project is <strong>not affiliated with, endorsed by, or sponsored by Apple Inc., DC Comics, or Warner Bros. Discovery</strong>. <em>Apple, MacBook, and M4</em> are trademarks of Apple Inc. <em>Batman, Wayne Enterprises, and Batcomputer</em> are trademarks of DC Comics / Warner Bros. Discovery.
+      </p>
+    </div>
+  </aside>
 
   <!-- Arkham City Global Atmospheric VFX Canvas (Snowfall & Thermal Embers) -->
   <canvas id="arkham-canvas" class="arkham-canvas" role="img" aria-label="Living Arkham City atmospheric snowfall and thermal ember simulation"></canvas>
@@ -249,6 +280,11 @@
               <span class="btn--reality-cta__dot" aria-hidden="true"></span>
               <span class="btn--reality-cta__label">Engage Batcomputer Mode</span>
               <kbd class="reality-switch__kbd" aria-hidden="true">T</kbd>
+            </button>
+            <button class="btn btn--tour-cta" id="hero-tour-trigger" type="button" aria-expanded="false" aria-controls="guided-tour-callout">
+              <span class="btn--tour-cta__pulse" id="hero-tour-pulse" aria-hidden="true"></span>
+              <span class="btn--tour-cta__label">30-SEC TOUR</span>
+              <span class="btn--tour-cta__badge" aria-hidden="true">GUIDE</span>
             </button>
           </div>
 
@@ -1162,8 +1198,8 @@
           <h3 class="faq-block__title">Declassified FAQ</h3>
           <div class="faq-list">
             <details class="faq-item">
-              <summary class="faq-item__q">Why MacBook Air M4 instead of MacBook Pro?</summary>
-              <p class="faq-item__a">This concept study is modeled directly on Jonah’s daily machine: a 13.6&#8209;inch MacBook Air M4. Its fanless 1.13&nbsp;cm unibody runs at 0&nbsp;dB while still driving WebGL 3D teardowns, dual 6K monitors, and 10&#8209;core GPU ray tracing.</p>
+              <summary class="faq-item__q">Why a concept study on the MacBook Air rather than a MacBook Pro or other laptops?</summary>
+              <p class="faq-item__a">Because the MacBook Air M4 represents the ultimate contradiction: a silent, 1.13&nbsp;cm fanless chassis operating at 0&nbsp;dB that effortlessly drives high-performance WebGL 3D teardowns, dual 6K displays, and 10&#8209;core hardware ray tracing. Where MacBook Pros and other gaming laptops rely on aggressive cooling fans and bulky enclosures, the Air proves that extreme silent efficiency can feel like a covert military-grade machine after dark.</p>
             </details>
             <details class="faq-item">
               <summary class="faq-item__q">How does the Reality Switch [T] work?</summary>
@@ -1420,7 +1456,7 @@
   <div class="soundtrack-backdrop" id="soundtrack-backdrop" aria-hidden="true"></div>
 
   <!-- Slide-Out Drawer -->
-  <aside class="soundtrack-drawer" id="soundtrack-drawer" role="dialog" aria-modal="true" aria-labelledby="soundtrack-drawer-title" aria-hidden="true" inert>
+  <aside class="soundtrack-drawer" id="soundtrack-drawer" role="dialog" aria-modal="true" aria-labelledby="soundtrack-drawer-title" aria-hidden="true" inert data-lenis-prevent>
     <div class="soundtrack-drawer__inner">
       <!-- Drawer Header -->
       <div class="soundtrack-drawer__header">
@@ -1685,5 +1721,29 @@
       }, { once: true });
     })();
   </script>
+  <!-- =====================================================================
+       Interactive Arrow Guide // 30-Second Scroll-Based Tour
+  ====================================================================== -->
+  <div id="guided-tour-callout" class="tour-guide" role="dialog" aria-modal="false" aria-labelledby="tour-guide-title" aria-describedby="tour-guide-desc" hidden>
+    <div class="tour-guide__beacon" id="tour-guide-beacon" aria-hidden="true">
+      <div class="tour-guide__beacon-ring"></div>
+      <div class="tour-guide__beacon-dot"></div>
+    </div>
+    <div class="tour-guide__card" id="tour-guide-card">
+      <div class="tour-guide__arrow" id="tour-guide-arrow" aria-hidden="true"></div>
+      <div class="tour-guide__header">
+        <span class="tour-guide__badge" id="tour-guide-step-badge">STEP 1 OF 6</span>
+        <button class="tour-guide__close" id="tour-guide-close" type="button" aria-label="Close guided tour">✕</button>
+      </div>
+      <h3 class="tour-guide__title" id="tour-guide-title">Tactical Reality Switch</h3>
+      <p class="tour-guide__desc" id="tour-guide-desc">Press <strong>[T]</strong> or tap the header switch to engage the Batcomputer mode with custom WebGL die lighting and procedural audio.</p>
+      <div class="tour-guide__actions">
+        <button class="tour-guide__btn tour-guide__btn--seen" id="tour-guide-seen" type="button" aria-label="Mark tour as seen">Seen it</button>
+        <button class="tour-guide__btn tour-guide__btn--skip" id="tour-guide-skip" type="button" aria-label="Skip guided tour">Skip</button>
+        <button class="tour-guide__btn tour-guide__btn--jump" id="tour-guide-jump" type="button" aria-label="Try this feature">Try It ⚡</button>
+        <button class="tour-guide__btn tour-guide__btn--next" id="tour-guide-next" type="button" aria-label="Next tour step">Next →</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
