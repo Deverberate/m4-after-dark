@@ -82,6 +82,49 @@
   color-scheme: dark;
 }
 
+/* ---------- Apple Mode: bright premium product surface ---------- */
+html[data-theme="apple"] {
+  --obsidian: #f5f5f7;
+  --obsidian-2: #eceef1;
+  --panel: #ffffff;
+  --panel-2: #f7f8fa;
+  --ice: #0d0f12;
+  --ice-dim: #3a4149;
+  --ice-muted: #6a7078;
+  --muted: #6a7078;
+  --muted-2: #8a919a;
+  --red: var(--rs-accent);
+  --red-bright: #0071e3;
+  --red-glow: var(--rs-accent-glow);
+  --blue-glow: rgba(0, 113, 227, 0.12);
+
+  --paper: #ffffff;
+  --paper-2: #f5f5f7;
+  --paper-3: #eef1f4;
+  --ink: #0d0f12;
+  --ink-soft: #3a4149;
+  --hairline: #e8eaed;
+  --shadow-premium: 0 24px 70px rgba(15, 23, 42, 0.10), 0 2px 8px rgba(15, 23, 42, 0.04);
+
+  --rs-bg: #ffffff;
+  --rs-chassis: #d9dee4;
+  --rs-surface: rgba(255, 255, 255, 0.88);
+  --rs-border: rgba(0, 113, 227, 0.22);
+  --rs-accent: #0071e3;
+  --rs-accent-rgb: 0, 113, 227;
+  --rs-accent-ink: #ffffff;
+  --rs-accent-dim: rgba(0, 113, 227, 0.08);
+  --rs-accent-wash: rgba(0, 113, 227, 0.045);
+  --rs-accent-glow: rgba(0, 113, 227, 0.20);
+  --rs-text-muted: #6a7078;
+
+  --line: rgba(13, 15, 18, 0.10);
+  --line-strong: rgba(13, 15, 18, 0.18);
+  --line-faint: rgba(13, 15, 18, 0.05);
+
+  color-scheme: light;
+}
+
 html[data-theme="batcomputer"] {
   --red: var(--rs-accent);
   --red-bright: #ff5a4d;
@@ -690,6 +733,10 @@ textarea {
   transition: transform 0.35s var(--ease), opacity 0.25s ease;
 }
 
+.menu-toggle__text {
+  display: none;
+}
+
 .nav-open .menu-toggle__bars span:first-child {
   transform: translateY(2.5px) rotate(45deg);
 }
@@ -754,6 +801,33 @@ textarea {
   padding: 0.35rem 0.75rem;
   font-size: 0.62rem;
   letter-spacing: 0.12em;
+}
+
+.hud-audio-btn__icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.hud-audio-btn__wave {
+  display: none;
+}
+
+.header__audio[aria-pressed="true"] .hud-audio-btn__slash {
+  display: none;
+}
+
+.header__audio[aria-pressed="true"] .hud-audio-btn__wave {
+  display: block;
+}
+
+.header__audio[aria-pressed="true"] .hud-audio-btn__speaker {
+  stroke: var(--rs-accent);
+}
+
+.header__note-label {
+  font-size: 0.95rem;
+  line-height: 1;
 }
 
 .footer__audio {
@@ -3985,6 +4059,10 @@ textarea {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9), 0 0 24px rgba(var(--rs-accent-rgb), 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.15);
   background-image: radial-gradient(circle at 80% 0%, rgba(var(--rs-accent-rgb), 0.1), transparent 60%), url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.035'/%3E%3C/svg%3E");
   padding: 1.15rem;
+  max-height: min(74dvh, calc(100dvh - 7.5rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   z-index: 100;
   transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
 }
@@ -5028,8 +5106,8 @@ body {
 /* Apple Mode Active */
 html:not([data-theme="batcomputer"]) .reality-switch__led--apple {
   display: inline-block;
-  background-color: #38BDF8;
-  box-shadow: 0 0 8px #38BDF8, 0 0 14px rgba(56, 189, 248, 0.45);
+  background-color: var(--rs-accent);
+  box-shadow: 0 0 8px var(--rs-accent), 0 0 14px var(--rs-accent-glow);
   animation: ledActivate 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -5038,7 +5116,7 @@ html:not([data-theme="batcomputer"]) .reality-switch__led--bat {
 }
 
 html:not([data-theme="batcomputer"]) .reality-switch__state[data-state="apple"] {
-  color: #38BDF8;
+  color: var(--rs-accent);
   font-weight: 600;
   opacity: 1;
 }
@@ -5087,6 +5165,61 @@ html[data-theme="batcomputer"] .reality-switch__state[data-state="apple"] {
   border: 1px solid rgba(255, 255, 255, 0.14);
   font-family: inherit;
   font-size: 0.65rem;
+  line-height: 1.2;
+  color: var(--rs-accent);
+}
+
+.reality-view-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  min-height: 32px;
+  padding: 0.36rem 0.62rem;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(28, 28, 32, 0.92), rgba(10, 10, 12, 0.96));
+  border: 1px solid var(--rs-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 14px rgba(0, 0, 0, 0.35);
+  color: #E5E7EB;
+  font-family: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.1s ease;
+}
+
+.reality-view-switch:hover {
+  border-color: var(--rs-accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 14px var(--rs-accent-glow);
+}
+
+.reality-view-switch:active {
+  transform: translateY(1px);
+}
+
+.reality-view__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--rs-accent);
+  box-shadow: 0 0 8px var(--rs-accent), 0 0 14px var(--rs-accent-glow);
+  opacity: 0.55;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.reality-view-switch[aria-pressed="true"] .reality-view__dot {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+.reality-view__kbd {
+  padding: 0.08rem 0.3rem;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-family: inherit;
+  font-size: 0.62rem;
   line-height: 1.2;
   color: var(--rs-accent);
 }
@@ -5610,7 +5743,8 @@ html.lenis, html.lenis body { height: auto; }
   height: 280px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
+  overscroll-behavior: auto;
+  touch-action: pan-y;
   padding: 1rem;
   font-family: "Geist Mono", monospace;
   font-size: 0.78rem;
@@ -5713,7 +5847,8 @@ html.lenis, html.lenis body { height: auto; }
 .signal,
 .clock,
 .header__audio,
-.reality-switch {
+.reality-switch,
+.reality-view-switch {
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -5769,7 +5904,8 @@ html.lenis, html.lenis body { height: auto; }
     gap: 0.28rem;
   }
 
-  .reality-switch {
+  .reality-switch,
+  .reality-view-switch {
     padding: 0.35rem 0.45rem;
     font-size: 0.60rem;
     min-height: 44px;
@@ -5803,7 +5939,8 @@ html.lenis, html.lenis body { height: auto; }
 }
 
 @media (max-width: 480px) {
-  .reality-switch__kbd {
+  .reality-switch__kbd,
+  .reality-view__kbd {
     display: none;
   }
 
@@ -5847,6 +5984,7 @@ html.lenis, html.lenis body { height: auto; }
   }
 
   .reality-switch,
+  .reality-view-switch,
   .header__audio {
     padding: 0.3rem 0.4rem;
     font-size: 0.56rem;
@@ -6207,19 +6345,26 @@ html.lenis, html.lenis body { height: auto; }
   left: 50%;
   transform: translateX(-50%) translateY(-6px);
   z-index: 11;
-  padding: 0.38rem 0.85rem;
+  max-width: calc(100% - 2rem);
+  padding: 0.34rem 0.75rem;
   border-radius: 999px;
   background: rgba(9, 9, 11, 0.86);
   border: 1px solid rgba(var(--rs-accent-rgb), 0.45);
   font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.12em;
+  font-size: 0.58rem;
+  letter-spacing: 0.075em;
   text-transform: uppercase;
   color: var(--ice);
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.teardown-inspect-hint__compact {
+  display: none;
 }
 
 .teardown-inspect-hint.is-visible {
@@ -6483,8 +6628,17 @@ html.lenis, html.lenis body { height: auto; }
   }
 
   .teardown-inspect-hint {
-    font-size: 0.54rem;
-    padding: 0.32rem 0.65rem;
+    font-size: 0.52rem;
+    letter-spacing: 0.04em;
+    padding: 0.28rem 0.55rem;
+  }
+
+  .teardown-inspect-hint__full {
+    display: none;
+  }
+
+  .teardown-inspect-hint__compact {
+    display: inline;
   }
 
   /* Mobile header fit & neat spacing without clipping #menu-toggle */
@@ -7244,10 +7398,10 @@ html.soundtrack-open body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.55rem;
-  padding: 0.45rem 0.65rem;
-  background: rgba(255, 255, 255, 0.03);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  gap: 0.4rem;
+  padding: 0.2rem 0.4rem;
+  background: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
   border-top-left-radius: 7px;
   border-top-right-radius: 7px;
   cursor: grab;
@@ -7257,27 +7411,28 @@ html.soundtrack-open body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
+  gap: 0.35rem;
   min-height: 44px;
   min-width: 44px;
-  padding: 0.35rem 0.75rem;
-  background: rgba(var(--rs-accent-rgb), 0.12);
-  border: 1px solid rgba(var(--rs-accent-rgb), 0.35);
+  padding: 0.25rem 0.55rem;
+  background: transparent;
+  border: 1px solid rgba(230, 237, 241, 0.16);
   border-radius: 999px;
-  color: var(--ice);
+  color: var(--ice-muted);
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: 0.58rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   cursor: pointer;
   white-space: nowrap;
-  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 }
 
 .classified-note__tour-btn:hover {
-  background: rgba(var(--rs-accent-rgb), 0.22);
-  border-color: var(--rs-accent);
-  box-shadow: 0 0 10px rgba(var(--rs-accent-rgb), 0.35);
+  color: var(--ice);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(230, 237, 241, 0.38);
+  box-shadow: none;
 }
 
 .classified-note__tour-btn:focus-visible {
@@ -7286,8 +7441,8 @@ html.soundtrack-open body {
 }
 
 .classified-note__tour-btn.has-idle-pulse .btn--tour-cta__pulse {
-  opacity: 1;
-  animation: tourIdlePulse 1.8s infinite ease-in-out;
+  opacity: 0.4;
+  animation: none;
 }
 
 .classified-note.is-dragging .classified-note__bar {
@@ -7297,16 +7452,16 @@ html.soundtrack-open body {
 .classified-note__grip {
   display: flex;
   flex-direction: column;
-  gap: 2.5px;
-  padding: 4px;
+  gap: 2px;
+  padding: 2px;
   cursor: grab;
 }
 
 .classified-note__grip span {
   display: block;
-  width: 14px;
-  height: 2px;
-  background: var(--ice-dim);
+  width: 10px;
+  height: 1px;
+  background: var(--ice-muted);
   border-radius: 1px;
 }
 
@@ -7347,9 +7502,9 @@ html.soundtrack-open body {
   justify-content: center;
   min-width: 44px;
   min-height: 44px;
-  background: transparent;
+  background: rgba(255, 255, 255, 0.05);
   border: none;
-  color: var(--ice-muted);
+  color: var(--ice);
   cursor: pointer;
   border-radius: 4px;
   font-size: 0.75rem;
@@ -7358,7 +7513,7 @@ html.soundtrack-open body {
 
 .classified-note__btn:hover {
   color: var(--ice);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .classified-note__btn:focus-visible {
@@ -7377,10 +7532,11 @@ html.soundtrack-open body {
 }
 
 .classified-note__content {
-  padding: 0.85rem 1rem;
-  font-size: 0.68rem;
-  line-height: 1.5;
-  color: var(--ice-muted);
+  padding: 0.75rem 0.9rem 0.85rem;
+  border-left: 2px solid rgba(var(--rs-accent-rgb), 0.5);
+  font-size: 0.76rem;
+  line-height: 1.6;
+  color: var(--ice-dim);
   user-select: text;
 }
 
@@ -7389,11 +7545,68 @@ html.soundtrack-open body {
   font-size: 0.55rem;
   letter-spacing: 0.12em;
   padding: 2px 6px;
-  background: rgba(var(--rs-accent-rgb), 0.15);
-  border: 1px solid rgba(var(--rs-accent-rgb), 0.35);
+  background: rgba(var(--rs-accent-rgb), 0.1);
+  border: 1px solid rgba(var(--rs-accent-rgb), 0.25);
   border-radius: 3px;
+  color: var(--ice-muted);
+  margin-bottom: 0.55rem;
+}
+
+.classified-note__facts {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 0.6rem;
+}
+
+.classified-note__fact {
+  display: grid;
+  grid-template-columns: 5.6rem 1fr;
+  gap: 0.6rem;
+}
+
+.classified-note__fact dt {
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
   color: var(--rs-accent);
-  margin-bottom: 0.5rem;
+  padding-top: 0.08rem;
+}
+
+.classified-note__fact dd {
+  margin: 0;
+  color: var(--ice-dim);
+}
+
+.classified-note__legal {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 0.5rem;
+}
+
+.classified-note__legal summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  color: var(--ice-muted);
+}
+
+.classified-note__legal summary::-webkit-details-marker {
+  display: none;
+}
+
+.classified-note__legal summary::before {
+  content: "▸ ";
+}
+
+.classified-note__legal[open] summary::before {
+  content: "▾ ";
+}
+
+.classified-note__text {
+  margin: 0.5rem 0 0;
+  font-size: 0.68rem;
+  line-height: 1.55;
+  color: var(--ice-muted);
 }
 
 .classified-note__text strong {
@@ -7668,15 +7881,2463 @@ html.soundtrack-open body {
 
 @media (max-width: 480px) {
   .classified-note__bar {
-    padding: 0.35rem 0.5rem;
-    gap: 0.4rem;
+    padding: 0.2rem 0.35rem;
+    gap: 0.35rem;
   }
   .classified-note__tag .classified-note__label {
     font-size: 0.58rem;
   }
   .classified-note__tour-btn {
-    padding: 0.25rem 0.6rem;
+    padding: 0.25rem 0.5rem;
     font-size: 0.58rem;
+  }
+  .classified-note__fact {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+  .classified-note__fact dt {
+    padding-top: 0;
   }
 }
 
+/* ==========================================================================
+   STORY LAYOUT V2 — CINEMATIC CHAPTER SYSTEM
+   Adds a chapter rail, scannable section markers, a hero hook, and explicit
+   "next chapter" handoffs without replacing any interactive section.
+   ========================================================================== */
+body.layout-v2 {
+  --story-accent: var(--rs-accent, #38BDF8);
+  --story-accent-rgb: var(--rs-accent-rgb, 56, 189, 248);
+  --story-ink: var(--ice, #E6EDF1);
+  --story-muted: var(--ice-muted, #94A3B8);
+  --story-line: rgba(230, 237, 241, 0.14);
+  --story-panel: rgba(8, 11, 15, 0.82);
+}
+
+@media (min-width: 1181px) {
+  body.layout-v2 .wrap,
+  body.layout-v2 .site-header__inner {
+    padding-left: max(var(--pad), 5.75rem, env(safe-area-inset-left));
+  }
+}
+
+/* Left-hand chapter rail */
+.story-rail {
+  position: fixed;
+  left: 14px;
+  top: 50%;
+  z-index: 45;
+  width: 16px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.story-rail ol {
+  display: grid;
+  gap: 11px;
+  width: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: auto;
+}
+
+.story-rail__link {
+  position: relative;
+  display: block;
+  width: 16px;
+  min-height: 24px;
+  color: var(--story-muted);
+  text-decoration: none;
+}
+
+.story-rail__line {
+  position: absolute;
+  display: none;
+  pointer-events: none;
+}
+
+.story-rail__tip {
+  position: absolute;
+  left: 16px;
+  top: 0;
+  display: grid;
+  width: max-content;
+  gap: 2px;
+  padding: 0.34rem 0.55rem;
+  border-radius: 8px;
+  background: rgba(8, 11, 15, 0.94);
+  border: 1px solid rgba(var(--story-accent-rgb), 0.28);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
+  color: var(--story-accent);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.story-rail__no {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.story-rail__label {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.48rem;
+  letter-spacing: 0.08em;
+  color: var(--ice);
+}
+
+.story-rail__link:hover .story-rail__tip,
+.story-rail__link:focus-visible .story-rail__tip {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.story-rail__progress {
+  position: absolute;
+  left: 7px;
+  top: -18px;
+  bottom: -18px;
+  width: 1px;
+  overflow: hidden;
+  background: rgba(230, 237, 241, 0.12);
+}
+
+.story-rail__progress span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--story-accent);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.12s linear;
+}
+
+/* Hero: stronger hierarchy and a three-beat promise */
+body.layout-v2 #hero {
+  padding-top: clamp(2.6rem, 7vh, 5.75rem);
+}
+
+body.layout-v2 #hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(3, 5, 7, 0.82) 0%, rgba(3, 5, 7, 0.48) 42%, transparent 78%);
+}
+
+body.layout-v2 #hero .wrap {
+  position: relative;
+  z-index: 2;
+}
+
+body.layout-v2 .hero__title {
+  text-shadow: 0 18px 70px rgba(0, 0, 0, 0.78);
+}
+
+body.layout-v2 .hero__lede {
+  max-width: 50ch;
+  font-size: clamp(0.95rem, 1.15vw, 1.08rem);
+  line-height: 1.7;
+  color: var(--ice-dim, var(--story-muted));
+}
+
+.hero-hook {
+  position: relative;
+  margin-top: clamp(1.1rem, 2.4vh, 1.9rem);
+  padding: 0.85rem 1rem 0.95rem;
+  border-left: 2px solid var(--story-accent);
+  border-radius: 0 8px 8px 0;
+  background: linear-gradient(90deg, rgba(var(--story-accent-rgb), 0.1), rgba(8, 11, 15, 0.46) 72%);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+}
+
+.hero-hook__kicker {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--story-accent);
+}
+
+.hero-hook p {
+  max-width: 55ch;
+  margin: 0.45rem 0 0.75rem;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--ice-dim, var(--story-muted));
+}
+
+.hero-hook p strong {
+  color: var(--story-ink);
+  font-weight: 600;
+}
+
+.hero-hook__steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hero-hook__steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--story-line);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.03);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.56rem;
+  letter-spacing: 0.1em;
+  color: var(--story-muted);
+  white-space: nowrap;
+}
+
+.hero-hook__steps li span {
+  color: var(--story-accent);
+  font-weight: 700;
+}
+
+/* Section chapter markers */
+body.layout-v2 [data-chapter]:not(#hero):not(#teardown-stage)::before {
+  content: "SEC|" attr(data-chapter) " — " attr(data-chapter-label);
+  position: absolute;
+  top: clamp(1.1rem, 2vw, 1.75rem);
+  left: max(var(--pad), env(safe-area-inset-left));
+  z-index: 3;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--story-muted);
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+body.layout-v2 [data-chapter]:not(#hero):not(#teardown-stage)::after {
+  content: "";
+  position: absolute;
+  top: calc(clamp(1.1rem, 2vw, 1.75rem) + 1.05rem);
+  left: max(var(--pad), env(safe-area-inset-left));
+  z-index: 3;
+  width: 42px;
+  height: 1px;
+  background: var(--story-accent);
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+body.layout-v2 .section {
+  padding-block: clamp(6rem, 12vw, 11rem);
+}
+
+body.layout-v2 .wayne-terminal-section {
+  padding-block: clamp(5rem, 9vw, 8rem);
+}
+
+body.layout-v2 .section__head {
+  margin-bottom: clamp(3rem, 6vw, 5.5rem);
+}
+
+body.layout-v2 .section__head .h2 {
+  max-width: 20ch;
+  font-size: clamp(2.8rem, 6.4vw, 6rem);
+  line-height: 0.94;
+  letter-spacing: -0.05em;
+}
+
+body.layout-v2 .section__note {
+  font-size: 0.98rem;
+  color: var(--ice-dim, var(--story-muted));
+}
+
+body.layout-v2 #machine {
+  background-image: radial-gradient(70% 50% at 16% 30%, rgba(var(--story-accent-rgb), 0.08), transparent 72%);
+}
+
+body.layout-v2 #silicon {
+  background-image: linear-gradient(180deg, rgba(9, 13, 18, 0.9), rgba(5, 7, 9, 0.96));
+}
+
+body.layout-v2 #proof {
+  background-image: radial-gradient(70% 55% at 82% 24%, rgba(var(--story-accent-rgb), 0.09), transparent 74%);
+}
+
+body.layout-v2 #armor,
+body.layout-v2 #specs {
+  background-image: radial-gradient(65% 45% at 20% 70%, rgba(112, 170, 204, 0.07), transparent 74%);
+}
+
+@media (max-width: 1180px) {
+  .story-rail {
+    display: none;
+  }
+
+  body.layout-v2 .wrap,
+  body.layout-v2 .site-header__inner {
+    padding-left: max(var(--pad), env(safe-area-inset-left));
+  }
+}
+
+@media (max-width: 767px) {
+  body.layout-v2 .section {
+    padding-block: 5.5rem 6.5rem;
+  }
+
+  body.layout-v2 [data-chapter]:not(#hero):not(#teardown-stage)::before {
+    top: 0.9rem;
+    left: max(1.15rem, env(safe-area-inset-left));
+  }
+
+  body.layout-v2 [data-chapter]:not(#hero):not(#teardown-stage)::after {
+    top: 2rem;
+    left: max(1.15rem, env(safe-area-inset-left));
+  }
+
+  .hero-hook {
+    padding: 0.75rem 0.85rem 0.85rem;
+  }
+
+  .hero-hook__steps li {
+    font-size: 0.52rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-rail__link,
+  .story-rail__tip,
+  .story-rail__no,
+  .story-rail__label,
+  .story-rail__progress span {
+    transition: none !important;
+  }
+}
+
+html.motion-off .story-rail__link,
+html.motion-off .story-rail__tip,
+html.motion-off .story-rail__no,
+html.motion-off .story-rail__label,
+html.motion-off .story-rail__progress span {
+  transition: none !important;
+}
+
+/* ==========================================================================
+   APPLE MODE — PREMIUM LIGHT SKIN
+   Bright, silver, editorial. Same layout language, inverted atmosphere.
+   ========================================================================== */
+html[data-theme="apple"] body {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+html[data-theme="apple"] ::selection {
+  background: rgba(0, 113, 227, 0.16);
+  color: var(--ink);
+}
+
+html[data-theme="apple"] .grid-lines {
+  opacity: 0.38;
+  background-image:
+    linear-gradient(rgba(0, 113, 227, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 113, 227, 0.055) 1px, transparent 1px);
+}
+
+html[data-theme="apple"] .arkham-canvas,
+html[data-theme="apple"] .arkham-scanlines,
+html[data-theme="apple"] .bat-crt-overlay {
+  opacity: 0 !important;
+}
+
+html[data-theme="apple"] .grain {
+  opacity: 0.02;
+}
+
+html[data-theme="apple"] .progress {
+  background: rgba(13, 15, 18, 0.07);
+}
+
+html[data-theme="apple"] #progress-bar {
+  background: var(--rs-accent);
+  box-shadow: 0 0 12px var(--rs-accent-glow);
+}
+
+/* Header + navigation */
+html[data-theme="apple"] .site-header,
+html[data-theme="apple"] .site-header::after,
+html[data-theme="apple"] .site-header.is-scrolled::after {
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom-color: var(--hairline);
+  box-shadow: 0 1px 0 rgba(13, 15, 18, 0.04), 0 12px 40px rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="apple"] .brand__name,
+html[data-theme="apple"] .nav__link,
+html[data-theme="apple"] .clock,
+html[data-theme="apple"] .signal__text {
+  color: var(--ink);
+}
+
+html[data-theme="apple"] .brand__sub,
+html[data-theme="apple"] .nav__foot,
+html[data-theme="apple"] .signal__text span {
+  color: var(--ink-soft);
+}
+
+html[data-theme="apple"] .menu-toggle__bars span {
+  background: var(--ink);
+}
+
+html[data-theme="apple"] .reality-switch,
+html[data-theme="apple"] .reality-view-switch {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(0, 113, 227, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 22px rgba(15, 23, 42, 0.08);
+  color: var(--ink);
+}
+
+html[data-theme="apple"] .reality-switch:hover,
+html[data-theme="apple"] .reality-view-switch:hover {
+  border-color: var(--rs-accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 18px var(--rs-accent-glow);
+}
+
+html[data-theme="apple"] .reality-switch__kbd,
+html[data-theme="apple"] .reality-view__kbd {
+  background: rgba(0, 113, 227, 0.06);
+  border-color: rgba(0, 113, 227, 0.18);
+  color: var(--rs-accent);
+}
+
+html[data-theme="apple"] .reality-switch__state[data-state="batcomputer"] {
+  color: var(--ink-soft);
+}
+
+html[data-theme="apple"] .header__audio,
+html[data-theme="apple"] .btn--ghost {
+  color: var(--ink);
+  border-color: var(--hairline);
+  background: rgba(255, 255, 255, 0.72);
+}
+
+/* Hero atmosphere */
+html[data-theme="apple"] .hero--arkham-vista {
+  background:
+    radial-gradient(ellipse 72% 48% at 50% 0%, rgba(0, 113, 227, 0.07) 0%, transparent 72%),
+    linear-gradient(180deg, #ffffff 0%, #f7f8fa 52%, #eef1f4 100%);
+}
+
+html[data-theme="apple"] .hero-hook,
+html[data-theme="apple"] .hero-hook__steps,
+html[data-theme="apple"] .hero-hook__steps li {
+  color: var(--ink);
+  border-color: var(--hairline);
+}
+
+html[data-theme="apple"] .hero__frame {
+  background: var(--paper);
+  border-color: var(--hairline);
+  box-shadow: var(--shadow-premium);
+}
+
+html[data-theme="apple"] .hero__frame::after {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 26%, transparent 70%, rgba(245, 245, 247, 0.52)),
+    linear-gradient(90deg, rgba(0, 113, 227, 0.06), transparent 30%);
+}
+
+html[data-theme="apple"] .hud {
+  color: var(--ink-soft);
+  border-color: rgba(0, 113, 227, 0.24);
+}
+
+html[data-theme="apple"] .hud__corner,
+html[data-theme="apple"] .hud__cross,
+html[data-theme="apple"] .hud__rec {
+  border-color: rgba(0, 113, 227, 0.42);
+  background: rgba(0, 113, 227, 0.7);
+}
+
+html[data-theme="apple"] .hero__title,
+html[data-theme="apple"] .hero__lead,
+html[data-theme="apple"] .section__title,
+html[data-theme="apple"] .h2 {
+  color: var(--ink);
+}
+
+html[data-theme="apple"] .hero__body,
+html[data-theme="apple"] .section__note,
+html[data-theme="apple"] .lead {
+  color: var(--ink-soft);
+}
+
+/* Sections, cards, and editorial surfaces */
+html[data-theme="apple"] .section,
+html[data-theme="apple"] [data-chapter]:not(#hero):not(#teardown-stage) {
+  background-color: var(--paper);
+  color: var(--ink);
+}
+
+html[data-theme="apple"] body.layout-v2 #silicon {
+  background-image: linear-gradient(180deg, #ffffff 0%, #f5f5f7 100%);
+}
+
+html[data-theme="apple"] body.layout-v2 #armor,
+html[data-theme="apple"] body.layout-v2 #specs {
+  background-image: radial-gradient(65% 45% at 20% 70%, rgba(0, 113, 227, 0.06), transparent 74%);
+}
+
+html[data-theme="apple"] .model,
+html[data-theme="apple"] .workflow-card,
+html[data-theme="apple"] .machine__item,
+html[data-theme="apple"] .gallery__card,
+html[data-theme="apple"] .wayne-cli-card {
+  background: var(--paper);
+  border-color: var(--hairline);
+  color: var(--ink);
+  box-shadow: var(--shadow-premium);
+}
+
+html[data-theme="apple"] .model:hover,
+html[data-theme="apple"] .workflow-card:hover,
+html[data-theme="apple"] .model--active,
+html[data-theme="apple"] .model--max {
+  border-color: rgba(0, 113, 227, 0.42);
+  box-shadow: 0 28px 80px rgba(0, 113, 227, 0.12), 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+html[data-theme="apple"] .model__kicker,
+html[data-theme="apple"] .model__copy,
+html[data-theme="apple"] .workflow-card p,
+html[data-theme="apple"] .machine__item p {
+  color: var(--ink-soft);
+}
+
+html[data-theme="apple"] .model__name,
+html[data-theme="apple"] .model__price,
+html[data-theme="apple"] .workflow-card__title,
+html[data-theme="apple"] .hud-panel__title {
+  color: var(--ink);
+}
+
+html[data-theme="apple"] .gallery__media {
+  background: var(--paper-3);
+}
+
+html[data-theme="apple"] .gallery__media::after {
+  background: linear-gradient(180deg, transparent 42%, rgba(245, 245, 247, 0.88) 100%);
+}
+
+html[data-theme="apple"] .gallery__cap {
+  background: #ffffff;
+  border-top: 1px solid rgba(0, 113, 227, 0.22);
+  color: var(--ink);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-theme="apple"] .gallery__cap p {
+  color: #20252b;
+}
+
+html[data-theme="apple"] .gallery__title {
+  color: var(--ink);
+}
+
+html[data-theme="apple"] .die__frame,
+html[data-theme="apple"] .soundtrack-visualizer-wrap {
+  background: #f7f9fc;
+  border-color: var(--hairline);
+  box-shadow: inset 0 0 60px rgba(0, 113, 227, 0.04), 0 0 40px rgba(0, 113, 227, 0.05);
+}
+
+/* Teardown HUD — labels remain permanent, restyled for light */
+html[data-theme="apple"] .teardown-hud {
+  background: rgba(255, 255, 255, 0.88);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
+  border-color: rgba(0, 113, 227, 0.22);
+  box-shadow: var(--shadow-premium);
+  color: var(--ink);
+}
+
+html[data-theme="apple"] .teardown-hud__status-left,
+html[data-theme="apple"] .teardown-hud__status-left span {
+  color: var(--ink);
+}
+
+html[data-theme="apple"] .teardown-orbit-btn {
+  border-color: rgba(0, 113, 227, 0.32);
+  background: rgba(0, 113, 227, 0.06);
+  color: var(--rs-accent);
+}
+
+html[data-theme="apple"] .teardown-orbit-btn.is-active,
+html[data-theme="apple"] .teardown-orbit-btn[aria-pressed="true"] {
+  background: var(--rs-accent);
+  border-color: var(--rs-accent);
+  color: #ffffff;
+}
+
+html[data-theme="apple"] .teardown-scrubber__btn {
+  border-color: var(--hairline);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink-soft);
+}
+
+html[data-theme="apple"] .teardown-scrubber__btn.is-active,
+html[data-theme="apple"] .teardown-scrubber__btn[aria-pressed="true"] {
+  border-color: var(--rs-accent);
+  background: var(--rs-accent);
+  color: #ffffff;
+}
+
+html[data-theme="apple"] .teardown-inspect-hint {
+  color: var(--ink-soft);
+}
+
+/* Telemetry + CLI surfaces */
+html[data-theme="apple"] .hud-tray,
+html[data-theme="apple"] .hud-panel,
+html[data-theme="apple"] .wayne-cli-modal__inner {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(0, 113, 227, 0.22);
+  box-shadow: var(--shadow-premium);
+  color: var(--ink);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
+}
+
+html[data-theme="apple"] .hud-subhead,
+html[data-theme="apple"] .hud-workload-name,
+html[data-theme="apple"] .hud-host-row,
+html[data-theme="apple"] .cli-line--muted,
+html[data-theme="apple"] .cli-line--prompt {
+  color: var(--ink);
+}
+
+html[data-theme="apple"] .hud-gauge__header,
+html[data-theme="apple"] .hud-gauge__val,
+html[data-theme="apple"] .wayne-cli-bar,
+html[data-theme="apple"] .wayne-cli-output {
+  color: var(--ink-soft);
+  border-color: var(--hairline);
+}
+
+html[data-theme="apple"] .wayne-cli-chip {
+  background: rgba(0, 113, 227, 0.06);
+  border-color: rgba(0, 113, 227, 0.18);
+  color: #0067cf;
+}
+
+html[data-theme="apple"] .wayne-cli-chip:hover,
+html[data-theme="apple"] .wayne-cli-chip:focus-visible {
+  color: #004f9e;
+}
+
+html[data-theme="apple"] .wayne-cli-form {
+  background: #f5f7fa;
+  border-top-color: var(--hairline);
+}
+
+html[data-theme="apple"] .wayne-cli-prompt {
+  color: var(--ink);
+}
+
+html[data-theme="apple"] .wayne-cli-input {
+  background: #ffffff;
+  border-color: var(--hairline);
+  color: var(--ink);
+}
+
+html[data-theme="apple"] .wayne-cli-chip--mode.is-apple-chip {
+  background: var(--rs-accent);
+  color: #ffffff;
+  border-color: var(--rs-accent);
+}
+
+/* Floating disclaimer */
+html[data-theme="apple"] .classified-note,
+html[data-theme="apple"] .classified-note__bar,
+html[data-theme="apple"] .classified-note__content {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(0, 113, 227, 0.2);
+  color: var(--ink);
+  box-shadow: var(--shadow-premium);
+}
+
+html[data-theme="apple"] .classified-note__label,
+html[data-theme="apple"] .classified-note__fact dt,
+html[data-theme="apple"] .classified-note__badge {
+  color: var(--rs-accent);
+}
+
+html[data-theme="apple"] .classified-note__fact dd,
+html[data-theme="apple"] .classified-note__text {
+  color: var(--ink-soft);
+}
+
+html[data-theme="apple"] .classified-note__btn,
+html[data-theme="apple"] .classified-note__chevron {
+  color: var(--ink);
+}
+
+/* Footer */
+html[data-theme="apple"] .site-footer {
+  background: #f5f5f7;
+  color: var(--ink);
+  border-top-color: var(--hairline);
+}
+
+html[data-theme="apple"] .footer__statement,
+html[data-theme="apple"] .footer__title,
+html[data-theme="apple"] .footer__col a {
+  color: var(--ink);
+}
+
+html[data-theme="apple"] .footer__eyebrow,
+html[data-theme="apple"] .footer__disclaimer,
+html[data-theme="apple"] .footer__bottom,
+html[data-theme="apple"] .footer__colophon {
+  color: var(--ink-soft);
+}
+
+html[data-theme="apple"] .footer__word {
+  color: rgba(13, 15, 18, 0.06);
+}
+
+html[data-theme="apple"] .story-rail {
+  left: 8px;
+  width: 10px;
+}
+
+html[data-theme="apple"] .story-rail ol {
+  gap: 7px;
+  width: 10px;
+}
+
+html[data-theme="apple"] .story-rail__link {
+  width: 10px;
+  min-height: 14px;
+}
+
+html[data-theme="apple"] .story-rail__tip {
+  left: 10px;
+  gap: 1px;
+  padding: 0.22rem 0.4rem;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(0, 113, 227, 0.22);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
+}
+
+html[data-theme="apple"] .story-rail__no,
+html[data-theme="apple"] .story-rail__label {
+  font-size: 0.44rem;
+  color: var(--ink-soft);
+}
+
+html[data-theme="apple"] .story-rail__progress {
+  left: 4px;
+  top: -12px;
+  bottom: -12px;
+  background: rgba(13, 15, 18, 0.08);
+}
+
+html[data-theme="apple"] .story-rail__link.is-active,
+html[data-theme="apple"] .story-rail__progress span {
+  color: var(--rs-accent);
+  background: var(--rs-accent);
+}
+
+/* Apple-mode legibility pass: lift every dark inherited surface without
+   flattening the deep navy Silicon study that already reads well. */
+html[data-theme="apple"] .hero__frame img {
+  filter: saturate(1.04) contrast(1.01) brightness(1.14);
+}
+
+html[data-theme="apple"] .hero__frame::after {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 26%, transparent 72%, rgba(246, 248, 251, 0.62)),
+    linear-gradient(90deg, rgba(0, 113, 227, 0.05), transparent 32%);
+  mix-blend-mode: normal;
+}
+
+html[data-theme="apple"] .hero__frame {
+  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.07), 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+/* Hero copy/readout surfaces: lift them off the photograph so the type stays
+   crisp instead of competing with the dark laptop image underneath. */
+html[data-theme="apple"] .hero-hook {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(0, 113, 227, 0.18);
+  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.10);
+}
+
+html[data-theme="apple"] .hero-hook__kicker {
+  color: var(--rs-accent);
+}
+
+html[data-theme="apple"] .arkham-menu {
+  padding: 0.5rem;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(0, 113, 227, 0.18);
+  border-radius: 14px;
+  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.10);
+}
+
+html[data-theme="apple"] .arkham-menu__item,
+html[data-theme="apple"] .arkham-menu__label,
+html[data-theme="apple"] .arkham-menu__no,
+html[data-theme="apple"] .arkham-menu__tag {
+  color: var(--ink);
+}
+
+html[data-theme="apple"] .arkham-menu__item {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: var(--hairline);
+}
+
+html[data-theme="apple"] .arkham-menu__item:hover,
+html[data-theme="apple"] .arkham-menu__item:focus-visible,
+html[data-theme="apple"] .arkham-menu__item.is-active {
+  background: rgba(0, 113, 227, 0.10);
+  color: var(--rs-accent);
+  border-color: rgba(0, 113, 227, 0.28);
+}
+
+html[data-theme="apple"] .arkham-menu__sub {
+  color: var(--ink-soft);
+}
+
+html[data-theme="apple"] .hero__stats > div {
+  padding: 0.65rem 0.8rem;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="apple"] .hero__stats dt {
+  color: var(--ink-soft);
+}
+
+/* Soundstage edge tab: inherited dark background made dark text unreadable. */
+html[data-theme="apple"] .soundtrack-trigger {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(0, 113, 227, 0.28);
+  color: #0d0f12;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.10), inset 0 1px 0 #ffffff;
+  background-image: radial-gradient(circle at 50% 0%, rgba(0, 113, 227, 0.09), transparent 70%);
+}
+
+html[data-theme="apple"] .soundtrack-trigger:hover,
+html[data-theme="apple"] .soundtrack-trigger:focus-visible {
+  background: #ffffff;
+  border-color: var(--rs-accent);
+  color: var(--rs-accent);
+}
+
+html[data-theme="apple"] .soundtrack-trigger__bar,
+html[data-theme="apple"] .soundtrack-trigger__led {
+  background: var(--rs-accent);
+}
+
+html[data-theme="apple"] .soundtrack-trigger.is-playing .soundtrack-trigger__led {
+  box-shadow: 0 0 8px var(--rs-accent-glow);
+}
+
+/* Inspect hint bar: same dark-on-dark problem as the soundstage tab. */
+html[data-theme="apple"] .teardown-inspect-hint {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(0, 113, 227, 0.26);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.10);
+  color: #0d0f12;
+}
+
+/* Profile comparison table: bright white/blue, still premium, no black glass. */
+html[data-theme="apple"] .chip-table-wrap {
+  border-color: rgba(0, 113, 227, 0.20);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(0, 113, 227, 0.08), transparent 68%),
+    #ffffff;
+  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.07), inset 0 1px 0 #ffffff;
+  background-image: radial-gradient(circle at 50% 0%, rgba(0, 113, 227, 0.08), transparent 70%);
+}
+
+html[data-theme="apple"] .chip-table th,
+html[data-theme="apple"] .chip-table td {
+  color: #20252b;
+  border-bottom-color: rgba(13, 15, 18, 0.10);
+}
+
+html[data-theme="apple"] .chip-table thead th {
+  background: rgba(0, 113, 227, 0.045);
+}
+
+html[data-theme="apple"] .chip-table__name,
+html[data-theme="apple"] .chip-table tbody td.is-active,
+html[data-theme="apple"] .chip-table tbody td.is-max {
+  color: #0d0f12;
+}
+
+html[data-theme="apple"] .chip-table__sub,
+html[data-theme="apple"] .chip-table tbody th,
+html[data-theme="apple"] .table-note {
+  color: #59616b;
+}
+
+html[data-theme="apple"] .chip-table thead .is-active,
+html[data-theme="apple"] .chip-table thead .is-max {
+  background: rgba(0, 113, 227, 0.10);
+}
+
+html[data-theme="apple"] .chip-table tbody .is-active,
+html[data-theme="apple"] .chip-table tbody .is-max {
+  background: rgba(0, 113, 227, 0.065);
+}
+
+/* Gallery captions: white glass cards with dark copy, not dark glass. */
+html[data-theme="apple"] .gallery__media::after {
+  background: linear-gradient(180deg, transparent 48%, rgba(255, 255, 255, 0.86) 100%);
+}
+
+html[data-theme="apple"] .gallery__cap {
+  background: rgba(255, 255, 255, 0.96);
+  border-top-color: rgba(0, 113, 227, 0.22);
+}
+
+html[data-theme="apple"] .gallery__title {
+  color: #0d0f12;
+}
+
+html[data-theme="apple"] .gallery__cap p {
+  color: #3a4149;
+}
+
+html[data-theme="apple"] .gallery__tag {
+  color: var(--rs-accent);
+}
+
+/* Spec ledger: brighten paper, rows, and type. */
+html[data-theme="apple"] .specs {
+  background:
+    radial-gradient(46% 30% at 82% 18%, rgba(0, 113, 227, 0.07), transparent 74%),
+    #ffffff;
+  color: var(--ink);
+}
+
+html[data-theme="apple"] .spec-table {
+  border-top-color: rgba(13, 15, 18, 0.18);
+  color: var(--ink);
+}
+
+html[data-theme="apple"] .spec-table__row {
+  border-bottom-color: rgba(13, 15, 18, 0.10);
+  background: #ffffff;
+  color: var(--ink);
+}
+
+html[data-theme="apple"] .spec-table__row:hover {
+  background: rgba(0, 113, 227, 0.055);
+}
+
+html[data-theme="apple"] .spec-table dt {
+  color: var(--rs-accent);
+}
+
+html[data-theme="apple"] .spec-table dd {
+  color: #20252b;
+}
+
+/* Primary action buttons stay vivid Apple Blue even in the light skin. */
+html[data-theme="apple"] .host-versus__copy,
+html[data-theme="apple"] .specs__print,
+html[data-theme="apple"] .classified-note__btn {
+  background: #0071e3;
+  border-color: #0071e3;
+  color: #ffffff;
+  box-shadow: 0 8px 24px rgba(0, 113, 227, 0.22);
+}
+
+html[data-theme="apple"] .host-versus__copy:hover,
+html[data-theme="apple"] .host-versus__copy:focus-visible,
+html[data-theme="apple"] .specs__print:hover,
+html[data-theme="apple"] .specs__print:focus-visible,
+html[data-theme="apple"] .classified-note__btn:hover,
+html[data-theme="apple"] .classified-note__btn:focus-visible {
+  background: #005bbb;
+  border-color: #005bbb;
+  color: #ffffff;
+}
+
+/* Light glass telemetry tray: keep the dark Silicon study, lift the chrome. */
+html[data-theme="apple"] .hud-tray__toggle {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(0, 113, 227, 0.26);
+  color: #0d0f12;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.10), inset 0 1px 0 #ffffff;
+  background-image: radial-gradient(circle at 50% 0%, rgba(0, 113, 227, 0.09), transparent 70%);
+}
+
+html[data-theme="apple"] .hud-tray__toggle:hover,
+html[data-theme="apple"] .hud-tray__toggle:focus-visible {
+  border-color: #0071e3;
+  color: #0071e3;
+  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.12), 0 0 20px rgba(0, 113, 227, 0.18), inset 0 1px 0 #ffffff;
+}
+
+html[data-theme="apple"] .hud-tray__pulse {
+  background: #0071e3;
+  box-shadow: 0 0 10px rgba(0, 113, 227, 0.45);
+}
+
+html[data-theme="apple"] .hud-tray__panel {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(0, 113, 227, 0.22);
+  color: #0d0f12;
+  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+}
+
+/* Bat Mode keeps every quick chip in signal red, including the apple command. */
+html[data-theme="batcomputer"] .wayne-cli-chip--mode.is-apple-chip {
+  border-color: var(--rs-accent);
+  color: var(--rs-accent);
+  box-shadow: 0 0 10px var(--rs-accent-glow);
+}
+
+
+/* ==========================================================================
+   2026-11-29 — CLIENT FIX PASS
+   Apple-mode legibility, slim chapter rail, light spec ledger + soundstage,
+   the teardown view toggle, and a stronger Batcomputer red.
+   ========================================================================== */
+
+/* ---------- Hero: drop the inherited dark wash and tighten the column ----- */
+html[data-theme="apple"] body.layout-v2 #hero::before {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.6) 42%, rgba(255, 255, 255, 0) 74%);
+}
+
+html[data-theme="apple"] body.layout-v2 .hero__title {
+  text-shadow: none;
+}
+
+html[data-theme="apple"] body.layout-v2 #hero {
+  justify-content: flex-start;
+  min-height: auto;
+  padding-top: clamp(2rem, 5vh, 3.4rem);
+  padding-bottom: clamp(2.5rem, 7vh, 5rem);
+}
+
+html[data-theme="apple"] .hero--arkham-vista {
+  background:
+    radial-gradient(ellipse 78% 46% at 58% -6%, rgba(0, 113, 227, 0.1) 0%, transparent 68%),
+    linear-gradient(180deg, #ffffff 0%, #f8f9fb 58%, #eef1f5 100%);
+}
+
+html[data-theme="apple"] .hero__glow {
+  background:
+    radial-gradient(44% 38% at var(--mx, 74%) var(--my, 24%), rgba(0, 113, 227, 0.1), transparent 72%),
+    radial-gradient(54% 48% at 74% 12%, rgba(112, 170, 204, 0.1), transparent 76%);
+}
+
+html[data-theme="apple"] .hero__signal {
+  opacity: 0.045;
+}
+
+html[data-theme="apple"] .hero__signal svg {
+  fill: #0d0f12;
+}
+
+html[data-theme="apple"] .arkham-skyline {
+  opacity: 0.12;
+  filter: grayscale(1) brightness(1.7);
+}
+
+html[data-theme="apple"] .hero .label,
+html[data-theme="apple"] .hero__kicker,
+html[data-theme="apple"] .arkham-prompt__txt {
+  color: #4b5259;
+}
+
+html[data-theme="apple"] .arkham-coord {
+  color: #59616b;
+}
+
+html[data-theme="apple"] .arkham-badge {
+  color: #0067cf;
+  border-color: rgba(0, 113, 227, 0.28);
+  background: rgba(0, 113, 227, 0.06);
+}
+
+html[data-theme="apple"] .hero__lede {
+  color: #2f363d;
+}
+
+html[data-theme="apple"] .hero__line--serif {
+  color: #6a7078;
+}
+
+html[data-theme="apple"] .hero__line--serif em {
+  color: #0d0f12;
+}
+
+html[data-theme="apple"] .hero__stats dd {
+  color: #0d0f12;
+}
+
+html[data-theme="apple"] .hero__stats dt {
+  color: #59616b;
+}
+
+html[data-theme="apple"] .marquee--hero {
+  border-color: var(--hairline);
+}
+
+/* ---------- Chapter rail: a hairline, not a stack of blocks -------------- */
+body.layout-v2 .story-rail {
+  left: 12px;
+  width: 8px;
+}
+
+body.layout-v2 .story-rail ol {
+  width: 8px;
+  gap: 4px;
+}
+
+body.layout-v2 .story-rail__link {
+  width: 8px;
+  min-height: 10px;
+  background: transparent;
+  border-radius: 0;
+}
+
+body.layout-v2 .story-rail__link::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  width: 2px;
+  height: 2px;
+  border-radius: 1px;
+  background: rgba(230, 237, 241, 0.28);
+  transform: translateY(-50%);
+  transition: height 0.2s ease, background-color 0.2s ease;
+}
+
+body.layout-v2 .story-rail__link.is-active {
+  background: transparent;
+}
+
+body.layout-v2 .story-rail__link.is-active::before {
+  height: 8px;
+  background: var(--rs-accent);
+}
+
+body.layout-v2 .story-rail__progress {
+  left: 3px;
+  width: 2px;
+  top: -8px;
+  bottom: -8px;
+  background: rgba(230, 237, 241, 0.1);
+}
+
+body.layout-v2 .story-rail__progress span {
+  width: 2px;
+  background: var(--rs-accent);
+}
+
+html[data-theme="apple"] .story-rail {
+  left: 10px;
+  width: 8px;
+}
+
+html[data-theme="apple"] .story-rail ol,
+html[data-theme="apple"] .story-rail__link {
+  width: 8px;
+}
+
+html[data-theme="apple"] .story-rail__link {
+  min-height: 10px;
+}
+
+html[data-theme="apple"] .story-rail__link::before {
+  left: 3px;
+  background: rgba(13, 15, 18, 0.22);
+}
+
+html[data-theme="apple"] .story-rail__link.is-active::before {
+  background: var(--rs-accent);
+}
+
+html[data-theme="apple"] .story-rail__progress {
+  left: 3px;
+  top: -8px;
+  bottom: -8px;
+  background: rgba(13, 15, 18, 0.1);
+}
+
+html[data-theme="apple"] .story-rail__progress span {
+  background: var(--rs-accent);
+}
+
+html[data-theme="apple"] .story-rail__tip {
+  left: 8px;
+}
+
+/* ---------- Captions: keep them light when revealed or focused ----------- */
+html[data-theme="apple"] .gallery__cap.is-revealed,
+html[data-theme="apple"] .gallery__cap:focus-within,
+html[data-theme="apple"] .gallery__card:hover .gallery__cap,
+html[data-theme="apple"] .gallery__card:focus-within .gallery__cap {
+  background: rgba(255, 255, 255, 0.98);
+  border-top-color: rgba(0, 113, 227, 0.22);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-theme="apple"] .gallery__cap,
+html[data-theme="apple"] .gallery__cap p,
+html[data-theme="apple"] .gallery__cap .reveal-drawer__in p,
+html[data-theme="apple"] .gallery__cap-head {
+  color: #3a4149;
+}
+
+html[data-theme="apple"] .media-cap {
+  color: #4b5259;
+}
+
+html[data-theme="apple"] .media-cap__fig {
+  color: var(--rs-accent);
+}
+
+html[data-theme="apple"] .fineprint {
+  color: #59616b;
+}
+
+/* ---------- Spec ledger: the drawer itself was still dark glass ---------- */
+html[data-theme="apple"] .specs-drawer {
+  background: #ffffff;
+  border-color: var(--hairline);
+  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.07);
+}
+
+html[data-theme="apple"] .specs-drawer[open] {
+  border-color: rgba(0, 113, 227, 0.3);
+}
+
+html[data-theme="apple"] .specs-drawer__summary {
+  color: var(--ink);
+  background: rgba(0, 113, 227, 0.04);
+}
+
+html[data-theme="apple"] .specs-drawer__meta {
+  color: var(--rs-accent);
+}
+
+html[data-theme="apple"] .specs-drawer .spec-table {
+  color: var(--ink);
+}
+
+html[data-theme="apple"] .spec-table dt {
+  color: #0067cf;
+}
+
+html[data-theme="apple"] .spec-table dd {
+  color: #20252b;
+}
+
+html[data-theme="apple"] .faq-item {
+  background: #ffffff;
+  border-color: var(--hairline);
+}
+
+html[data-theme="apple"] .faq-item__q,
+html[data-theme="apple"] .faq-item__a {
+  color: #3a4149;
+}
+
+html[data-theme="apple"] .faq-item__q {
+  color: var(--ink);
+}
+
+/* ---------- Teardown HUD: Solid / X-Ray lives on the model now ----------- */
+.teardown-hud__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: 0 0 auto;
+}
+
+.teardown-view-btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.62rem;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--rs-accent-rgb, 56, 189, 248), 0.36);
+  background: rgba(var(--rs-accent-rgb, 56, 189, 248), 0.08);
+  color: var(--ice);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.teardown-view-btn__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--rs-accent);
+  box-shadow: 0 0 8px var(--rs-accent-glow);
+}
+
+.teardown-view-btn__kbd {
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  padding: 0.05rem 0.25rem;
+  border-radius: 3px;
+  border: 1px solid rgba(var(--rs-accent-rgb), 0.22);
+  background: rgba(var(--rs-accent-rgb), 0.08);
+  color: var(--rs-accent);
+}
+
+.teardown-view-btn:hover,
+.teardown-view-btn:focus-visible {
+  border-color: var(--rs-accent);
+  outline: none;
+}
+
+.teardown-view-btn:focus-visible {
+  outline: 2px solid var(--rs-accent);
+  outline-offset: 2px;
+}
+
+.teardown-view-btn[aria-pressed="false"] {
+  background: var(--rs-accent);
+  border-color: var(--rs-accent);
+  color: var(--rs-accent-ink);
+}
+
+.teardown-view-btn[aria-pressed="false"] .teardown-view-btn__dot,
+.teardown-view-btn[aria-pressed="false"] .teardown-view-btn__kbd {
+  background: rgba(0, 0, 0, 0.24);
+  border-color: rgba(0, 0, 0, 0.24);
+  color: inherit;
+  box-shadow: none;
+}
+
+html[data-theme="apple"] .teardown-view-btn {
+  border-color: rgba(0, 113, 227, 0.32);
+  background: rgba(0, 113, 227, 0.06);
+  color: var(--rs-accent);
+}
+
+html[data-theme="apple"] .teardown-view-btn[aria-pressed="false"] {
+  background: var(--rs-accent);
+  border-color: var(--rs-accent);
+  color: #ffffff;
+}
+
+/* ---------- Soundstage drawer: light glass in Apple mode ----------------- */
+html[data-theme="apple"] .soundtrack-drawer {
+  background: #ffffff;
+  background-image:
+    radial-gradient(circle at 100% 0%, rgba(0, 113, 227, 0.06), transparent 58%),
+    linear-gradient(180deg, #ffffff 0%, #f7f9fc 100%);
+  border-left-color: rgba(0, 113, 227, 0.24);
+  box-shadow: -18px 0 60px rgba(15, 23, 42, 0.14), inset 1px 0 0 #ffffff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-theme="apple"] .soundtrack-drawer__header {
+  border-bottom-color: var(--hairline);
+}
+
+html[data-theme="apple"] .soundtrack-drawer__sub,
+html[data-theme="apple"] .soundtrack-drawer__desc,
+html[data-theme="apple"] .soundtrack-now-playing__artist,
+html[data-theme="apple"] .soundtrack-volume-wrap__label-row,
+html[data-theme="apple"] .soundtrack-tracks__heading,
+html[data-theme="apple"] .soundtrack-track-card__meta,
+html[data-theme="apple"] .soundtrack-track-card__num {
+  color: #59616b;
+}
+
+html[data-theme="apple"] .soundtrack-drawer__title,
+html[data-theme="apple"] .soundtrack-now-playing__title,
+html[data-theme="apple"] .soundtrack-track-card__title,
+html[data-theme="apple"] .soundtrack-volume-wrap__val {
+  color: var(--ink);
+}
+
+html[data-theme="apple"] .soundtrack-drawer__close {
+  border-color: var(--hairline);
+  color: var(--ink);
+  background: #ffffff;
+}
+
+html[data-theme="apple"] .soundtrack-visualizer-card {
+  background: #f4f7fb;
+  border-color: var(--hairline);
+}
+
+html[data-theme="apple"] .soundtrack-visualizer-card__header,
+html[data-theme="apple"] .soundtrack-visualizer-card__footer {
+  color: #59616b;
+}
+
+html[data-theme="apple"] .soundtrack-visualizer-wrap {
+  background: #ffffff;
+  border-color: var(--hairline);
+  box-shadow: inset 0 0 0 1px rgba(0, 113, 227, 0.06);
+}
+
+html[data-theme="apple"] .soundtrack-now-playing {
+  background: #f4f7fb;
+  border-left-color: var(--rs-accent);
+}
+
+html[data-theme="apple"] .soundtrack-now-playing__meta {
+  color: #6a7078;
+}
+
+html[data-theme="apple"] .soundtrack-btn {
+  background: #ffffff;
+  border-color: var(--hairline);
+  color: var(--ink);
+}
+
+html[data-theme="apple"] .soundtrack-btn--play {
+  background: var(--rs-accent);
+  border-color: var(--rs-accent);
+  color: #ffffff;
+}
+
+html[data-theme="apple"] .soundtrack-volume-wrap {
+  background: #ffffff;
+  border-color: var(--hairline);
+}
+
+html[data-theme="apple"] .soundtrack-volume-slider::-webkit-slider-runnable-track {
+  background: rgba(13, 15, 18, 0.14);
+}
+
+html[data-theme="apple"] .soundtrack-volume-slider::-moz-range-track {
+  background: rgba(13, 15, 18, 0.14);
+}
+
+html[data-theme="apple"] .soundtrack-volume-slider::-webkit-slider-thumb,
+html[data-theme="apple"] .soundtrack-volume-slider::-moz-range-thumb {
+  background: #ffffff;
+  border-color: var(--rs-accent);
+}
+
+html[data-theme="apple"] .soundtrack-track-card {
+  background: #ffffff;
+  border-color: var(--hairline);
+  color: var(--ink);
+}
+
+html[data-theme="apple"] .soundtrack-track-card:hover {
+  background: #f4f7fb;
+  border-color: rgba(0, 113, 227, 0.28);
+}
+
+html[data-theme="apple"] .soundtrack-track-card.is-active {
+  background: rgba(0, 113, 227, 0.07);
+  border-color: var(--rs-accent);
+}
+
+html[data-theme="apple"] .soundtrack-track-card__tag {
+  background: rgba(0, 113, 227, 0.1);
+  color: #0067cf;
+}
+
+html[data-theme="apple"] .soundtrack-visualizer-card__state {
+  color: var(--rs-accent);
+}
+
+/* ---------- Batcomputer mode: make the red actually read ----------------- */
+html[data-theme="batcomputer"] .site-header::after {
+  box-shadow: 0 1px 0 rgba(255, 42, 42, 0.24), 0 12px 44px rgba(255, 42, 42, 0.09);
+}
+
+html[data-theme="batcomputer"] .progress {
+  background: rgba(255, 42, 42, 0.18);
+}
+
+html[data-theme="batcomputer"] .section,
+html[data-theme="batcomputer"] [data-chapter]:not(#teardown-stage) {
+  background-image: radial-gradient(70% 42% at 50% 0%, rgba(255, 42, 42, 0.075), transparent 72%);
+}
+
+html[data-theme="batcomputer"] .teardown-hud {
+  border-color: rgba(255, 42, 42, 0.45);
+  background: rgba(12, 3, 4, 0.9);
+  box-shadow: 0 0 40px rgba(255, 42, 42, 0.18), inset 0 1px 0 rgba(255, 42, 42, 0.1);
+}
+
+html[data-theme="batcomputer"] .teardown-scrubber__btn {
+  border-color: rgba(255, 42, 42, 0.32);
+  color: #ffb3b3;
+}
+
+html[data-theme="batcomputer"] .teardown-scrubber__btn.is-active,
+html[data-theme="batcomputer"] .teardown-scrubber__btn[aria-pressed="true"] {
+  background: var(--rs-accent);
+  border-color: var(--rs-accent);
+  color: #ffffff;
+}
+
+html[data-theme="batcomputer"] .model,
+html[data-theme="batcomputer"] .workflow-card,
+html[data-theme="batcomputer"] .machine__item,
+html[data-theme="batcomputer"] .wayne-cli-card,
+html[data-theme="batcomputer"] .chip-table-wrap,
+html[data-theme="batcomputer"] .built-by-card {
+  border-color: rgba(255, 42, 42, 0.24);
+  box-shadow: 0 18px 46px rgba(255, 42, 42, 0.08), inset 0 1px 0 rgba(255, 42, 42, 0.06);
+}
+
+html[data-theme="batcomputer"] .model:hover,
+html[data-theme="batcomputer"] .model--active,
+html[data-theme="batcomputer"] .model--max {
+  border-color: rgba(255, 42, 42, 0.55);
+  box-shadow: 0 22px 60px rgba(255, 42, 42, 0.16), inset 0 1px 0 rgba(255, 42, 42, 0.1);
+}
+
+html[data-theme="batcomputer"] .hud-tray__toggle {
+  border-color: rgba(255, 42, 42, 0.36);
+  box-shadow: 0 0 26px rgba(255, 42, 42, 0.16);
+}
+
+html[data-theme="batcomputer"] .label__no,
+html[data-theme="batcomputer"] .arkham-sec-tag {
+  color: #ff6b6b;
+}
+
+html[data-theme="batcomputer"] .bat-crt-overlay {
+  opacity: 0.55;
+}
+
+/* ==========================================================================
+   2026-11-29 — MOBILE · LOW-END DEVICE · POLISH PASS
+   --------------------------------------------------------------------------
+   1. Baseline polish (focus, wrapping, optical rhythm)
+   2. Capability tiers (html[data-perf], html[data-tier])
+   3. Phone layout (<=767px): header, hero, stage, HUD, sections, drawers
+   4. Tablet adjustments (<=1024px)
+   5. Desktop polish
+   ========================================================================== */
+
+/* ---------- 1. Baseline polish ---------- */
+:where(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--rs-accent);
+  outline-offset: 3px;
+}
+
+section[id] {
+  scroll-margin-top: calc(var(--header-h, 4.5rem) + 1rem);
+}
+
+::selection {
+  background: rgba(var(--rs-accent-rgb), 0.22);
+  color: inherit;
+}
+
+.h2,
+.hero__title {
+  text-wrap: balance;
+}
+
+p,
+.section__note,
+.hero__lede {
+  text-wrap: pretty;
+}
+
+/* ---------- 2. Capability tiers ---------- */
+
+/* Weak silicon / data saver / reduced motion: strip every compositing layer
+   that costs more than it adds, and fall back to opaque chrome. */
+html[data-perf="low"] .grain,
+html[data-perf="low"] .arkham-scanlines,
+html[data-perf="low"] .bat-crt-overlay,
+html[data-perf="low"] .reality-glitch-overlay,
+html[data-perf="low"] .arkham-skyline,
+html[data-perf="low"] .hero__glow,
+html[data-perf="low"] .arkham-beacon-beam,
+html[data-perf="low"] #arkham-canvas {
+  display: none !important;
+}
+
+html[data-perf="low"] *,
+html[data-perf="low"] *::before,
+html[data-perf="low"] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  animation-iteration-count: 1 !important;
+}
+
+html[data-perf="low"] .site-header,
+html[data-perf="low"] .nav,
+html[data-perf="low"] .hud-tray,
+html[data-perf="low"] .classified-note,
+html[data-perf="low"] .teardown-hud,
+html[data-perf="low"] .teardown-inspect-hint,
+html[data-perf="low"] .teardown-loader,
+html[data-perf="low"] .soundtrack-trigger,
+html[data-perf="low"] .component-inspector,
+html[data-perf="low"] .soundtrack-drawer,
+html[data-perf="low"] .specs-drawer,
+html[data-perf="low"] .wayne-cli-card,
+html[data-perf="low"] .hud-tray__toggle {
+  background-color: var(--panel);
+}
+
+html[data-perf="low"] .wayne-cli-card,
+html[data-perf="low"] .teardown-hud,
+html[data-perf="low"] .classified-note,
+html[data-perf="low"] .hud-tray__toggle {
+  background-image: none;
+}
+
+/* Phones and tablets: the animated atmosphere is the first thing to go —
+   it repaints the full viewport on every frame. */
+html[data-tier="mobile"] .grain,
+html[data-tier="mobile"] #arkham-canvas,
+html[data-tier="mobile"] .bat-crt-overlay {
+  display: none !important;
+}
+
+html[data-tier="mobile"] .arkham-scanlines {
+  opacity: 0.35;
+}
+
+html[data-tier="mobile"] .site-header,
+html[data-tier="mobile"] .nav,
+html[data-tier="mobile"] .hud-tray__toggle,
+html[data-tier="mobile"] .classified-note,
+html[data-tier="mobile"] .teardown-hud,
+html[data-tier="mobile"] .soundtrack-trigger,
+html[data-tier="mobile"] .soundtrack-drawer,
+html[data-tier="mobile"] .specs-drawer {
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+}
+
+html[data-tier="mobile"] .arkham-beacon,
+html[data-tier="mobile"] .arkham-beacon-beam,
+html[data-tier="mobile"] .btn--tour-cta__pulse {
+  animation: none !important;
+}
+
+/* ---------- 3. Phone layout ---------- */
+@media (max-width: 767px) {
+  :root {
+    --header-h: 3.6rem;
+  }
+
+  .wrap {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+
+  /* --- header --- */
+  .site-header__inner {
+    gap: 0.4rem;
+    min-height: var(--header-h);
+  }
+
+  .brand {
+    gap: 0.45rem;
+    min-width: 0;
+  }
+
+  .brand__bat {
+    width: 24px;
+    height: 24px;
+  }
+
+  .brand__name {
+    font-size: 0.78rem;
+    letter-spacing: 0.18em;
+  }
+
+  .site-header__end {
+    gap: 0.28rem;
+  }
+
+  .reality-switch,
+  .header__audio,
+  .menu-toggle {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.3rem 0.45rem;
+  }
+
+  .reality-switch__kbd,
+  .reality-switch__sep {
+    display: none;
+  }
+
+  /* --- hero --- */
+  .hero {
+    padding-top: calc(var(--header-h) + 1.1rem);
+    padding-bottom: 4.5rem;
+  }
+
+  .hero__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 1.6rem;
+  }
+
+  .hero__copy {
+    order: 1;
+  }
+
+  .hero__media {
+    order: 2;
+    width: 100%;
+  }
+
+  .hero__title {
+    font-size: clamp(3.5rem, 20vw, 5.4rem);
+    line-height: 0.84;
+    letter-spacing: -0.04em;
+  }
+
+  .hero__line--serif {
+    font-size: 0.56em;
+    margin-top: 0.06em;
+  }
+
+  .hero__lede {
+    font-size: 1.02rem;
+    line-height: 1.62;
+    max-width: 36ch;
+    color: var(--ice-dim);
+  }
+
+  .hero__lede strong {
+    color: var(--ice);
+  }
+
+  .hero__kicker,
+  .arkham-mission-header {
+    font-size: 0.58rem;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.6rem;
+  }
+
+  .hero__signal {
+    display: none;
+  }
+
+  .hero__stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 1.1rem 0.9rem;
+  }
+
+  .hero-hook {
+    padding: 1rem 1.05rem;
+    border-radius: 14px;
+  }
+
+  .hero__actions {
+    gap: 0.55rem;
+  }
+
+  .hero__actions .btn {
+    min-height: 52px;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    justify-content: center;
+  }
+
+  .hero__frame {
+    aspect-ratio: 16 / 12;
+    max-height: none;
+    border-radius: 14px;
+  }
+
+  /* the corner readout chips clip and duplicate the caption on phones */
+  .hud--tl,
+  .hud--tr,
+  .hud--bl,
+  .hud--br {
+    display: none;
+  }
+
+  /* --- 3D teardown --- */
+  .teardown-stage {
+    height: 170vh;
+  }
+
+  .teardown-sticky {
+    height: 100svh;
+    padding-top: var(--header-h);
+  }
+
+  .teardown-sticky::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 46%;
+    z-index: 0;
+    pointer-events: none;
+    background: radial-gradient(62% 100% at 50% 100%, rgba(var(--rs-accent-rgb), 0.12), transparent 72%);
+  }
+
+  #macbook-canvas {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+  }
+
+  .teardown-inspect-hint {
+    top: calc(var(--header-h) + 0.5rem);
+    max-width: calc(100vw - 2rem);
+    font-size: 0.5rem;
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  .teardown-hud {
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    transform: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    padding: 0.6rem;
+    border-radius: 16px;
+    white-space: normal;
+  }
+
+  .teardown-hud__status {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    font-size: 0.58rem;
+    line-height: 1.45;
+  }
+
+  .teardown-hud__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem;
+  }
+
+  .teardown-hud__actions > button {
+    min-height: 42px;
+    justify-content: center;
+    font-size: 0.58rem;
+  }
+
+  .teardown-scrubber {
+    justify-content: flex-start;
+    gap: 0.35rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .teardown-scrubber::-webkit-scrollbar {
+    display: none;
+  }
+
+  .teardown-scrubber__btn {
+    flex: 0 0 auto;
+    min-height: 38px;
+    font-size: 0.56rem;
+  }
+
+  .component-inspector {
+    width: calc(100vw - 1.5rem) !important;
+    max-width: calc(100vw - 1.5rem) !important;
+  }
+
+  .teardown-loader {
+    font-size: 0.55rem;
+    padding: 0.4rem 0.7rem;
+  }
+
+  /* --- floating chrome --- */
+  .classified-note {
+    position: fixed;
+    top: calc(var(--header-h) + 0.5rem);
+    left: max(0.5rem, env(safe-area-inset-left));
+    right: auto;
+    width: auto;
+    max-width: calc(100vw - 1rem);
+    transform: none !important;
+    border-radius: 999px;
+    box-shadow: 0 10px 30px rgba(8, 12, 20, 0.14);
+  }
+
+  .classified-note__bar {
+    gap: 0.35rem;
+    padding: 0.28rem 0.4rem;
+  }
+
+  .classified-note__label {
+    font-size: 0.5rem;
+    letter-spacing: 0.08em;
+  }
+
+  .classified-note__tour-btn {
+    padding: 0.3rem 0.45rem;
+    font-size: 0.52rem;
+  }
+
+  .classified-note__tour-text {
+    font-size: 0;
+  }
+
+  .classified-note__tour-text::after {
+    content: "30s";
+    font-size: 0.52rem;
+  }
+
+  .classified-note:has(.classified-note__content:not([hidden])) {
+    width: calc(100vw - 1rem);
+    border-radius: 16px;
+  }
+
+  .classified-note:has(.classified-note__content:not([hidden])) .classified-note__bar {
+    border-radius: 16px 16px 0 0;
+  }
+
+  .soundtrack-trigger {
+    top: calc(var(--header-h) + 0.5rem);
+    right: max(0.5rem, env(safe-area-inset-right));
+    bottom: auto;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 12px;
+    justify-content: center;
+  }
+
+  .soundtrack-trigger__label {
+    display: none;
+  }
+
+  .hud-tray {
+    left: max(0.5rem, env(safe-area-inset-left));
+    right: max(0.5rem, env(safe-area-inset-right));
+    bottom: max(0.5rem, env(safe-area-inset-bottom));
+    padding: 0.35rem 0.55rem;
+    font-size: 0.5rem;
+    letter-spacing: 0.06em;
+    border-radius: 10px;
+  }
+
+  /* --- sections --- */
+  .section {
+    padding-block: clamp(2.75rem, 9vw, 4rem);
+  }
+
+  .section__head {
+    gap: 0.7rem;
+  }
+
+  .h2 {
+    font-size: clamp(2.05rem, 9.4vw, 3rem);
+    line-height: 1.03;
+    letter-spacing: -0.035em;
+  }
+
+  .section__note {
+    font-size: 0.94rem;
+    line-height: 1.6;
+  }
+
+  .story-rail {
+    display: none;
+  }
+
+  .soundtrack-drawer {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 0 !important;
+    height: 100dvh;
+  }
+
+  .specs-drawer {
+    border-radius: 16px;
+  }
+
+  .footer__top {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+
+  .footer__bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.85rem;
+  }
+
+  .footer__top-link,
+  .footer__audio,
+  .motion-toggle {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding-inline: 0.4rem;
+  }
+
+  #guided-tour-callout {
+    left: 0.75rem !important;
+    right: auto !important;
+    width: calc(100vw - 1.5rem) !important;
+    max-width: calc(100vw - 1.5rem) !important;
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+}
+
+/* ---------- 4. Tablet ---------- */
+@media (max-width: 1024px) {
+  .story-rail {
+    display: none;
+  }
+
+  .teardown-inspect-hint__full {
+    display: none;
+  }
+
+  .teardown-inspect-hint__compact {
+    display: inline;
+  }
+}
+
+/* ---------- 5. Desktop polish ---------- */
+@media (min-width: 1025px) {
+  .teardown-inspect-hint__compact {
+    display: none;
+  }
+}
+
+.teardown-hud {
+  box-shadow: 0 18px 48px rgba(8, 10, 14, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.teardown-hud__actions > button,
+.teardown-scrubber__btn {
+  transition: transform 0.18s var(--ease), background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.teardown-hud__actions > button:active,
+.teardown-scrubber__btn:active {
+  transform: translateY(1px);
+}
+
+.btn {
+  transition: transform 0.2s var(--ease), box-shadow 0.25s var(--ease), background-color 0.25s var(--ease), color 0.25s var(--ease);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+/* ---------- 6. Phone refinement (round 2) ---------- */
+@media (max-width: 767px) {
+  /* the floating telemetry strip and the inspect legend both duplicate the
+     stage HUD on a phone and collide with the header chips */
+  .hud-tray,
+  .teardown-inspect-hint {
+    display: none !important;
+  }
+
+  .teardown-sticky {
+    padding-top: 0;
+  }
+
+  /* studio backdrop: a soft pool of light keeps the tall phone viewport from
+     reading as empty space behind the machine */
+  .teardown-sticky {
+    background:
+      radial-gradient(72% 46% at 50% 58%, rgba(var(--rs-accent-rgb), 0.10), transparent 68%),
+      radial-gradient(120% 80% at 50% 120%, rgba(10, 14, 22, 0.10), transparent 70%);
+  }
+
+  .teardown-view-btn__kbd {
+    display: none;
+  }
+
+  /* soundtrack trigger: edge handle, clear of the header and the note */
+  .soundtrack-trigger {
+    top: 34vh;
+    right: 0;
+    bottom: auto;
+    width: 40px;
+    height: 76px;
+    transform: none;
+    border-radius: 12px 0 0 12px;
+    justify-content: center;
+  }
+
+  /* fair-use note: chip first, sheet on demand */
+  .classified-note {
+    max-width: min(70vw, 250px);
+    padding: 0;
+  }
+
+  .classified-note__btn {
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    min-height: 30px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6rem;
+  }
+
+  .classified-note__grip {
+    display: none;
+  }
+
+  .classified-note.is-expanded {
+    max-width: calc(100vw - 1rem);
+    width: calc(100vw - 1rem);
+    border-radius: 16px;
+  }
+
+  .classified-note.is-expanded .classified-note__bar {
+    border-radius: 16px 16px 0 0;
+  }
+}
+
+/* ---------- 7. Phone refinement (round 3) ---------- */
+@media (max-width: 767px) {
+  /* the note belongs to the hero, not to every screen: let it scroll away */
+  .classified-note {
+    position: absolute;
+    top: calc(var(--header-h) + 0.5rem);
+  }
+
+  /* soundtrack lives in the menu on phones instead of a floating handle */
+  .soundtrack-trigger {
+    display: none !important;
+  }
+
+  .nav__link--utility {
+    color: var(--rs-accent) !important;
+  }
+
+  .nav__link--utility::before {
+    content: "▸ ";
+    font-family: var(--font-mono);
+    font-size: 0.7em;
+    vertical-align: middle;
+  }
+}
+
+/* ---------- 8. Note chrome + phone stage hint (round 4) ---------- */
+
+/* the disclaimer's controls were falling back to default browser buttons */
+.classified-note__btn {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  color: var(--ice);
+  font-size: 0.6rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.classified-note__btn:hover,
+.classified-note__btn:focus-visible {
+  background: rgba(var(--rs-accent-rgb), 0.12);
+  border-color: var(--rs-accent);
+  color: var(--rs-accent);
+}
+
+.classified-note__chevron {
+  display: inline-block;
+  transition: transform 0.3s var(--ease);
+}
+
+.classified-note.is-expanded .classified-note__chevron {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 767px) {
+  /* keep a compact stage legend now that the note no longer overlaps it */
+  .teardown-inspect-hint {
+    display: flex !important;
+    justify-content: center;
+    top: calc(var(--header-h) + 0.75rem);
+    font-size: 0.5rem;
+    letter-spacing: 0.12em;
+    opacity: 0.75;
+  }
+
+  .teardown-inspect-hint__full {
+    display: none;
+  }
+
+  .teardown-inspect-hint__compact {
+    display: inline;
+  }
+}
+
+/* ---------- 9. Note controls: keep the disclaimer chrome quiet ---------- */
+/* The light-skin pass had grouped these icon buttons with the primary CTAs,
+   which painted two solid blue squares over the hero. */
+html[data-theme="apple"] .classified-note__btn,
+html[data-theme="batcomputer"] .classified-note__btn {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  color: var(--ice);
+  box-shadow: none;
+  border-radius: 8px;
+}
+
+html[data-theme="apple"] .classified-note__btn:hover,
+html[data-theme="apple"] .classified-note__btn:focus-visible,
+html[data-theme="batcomputer"] .classified-note__btn:hover,
+html[data-theme="batcomputer"] .classified-note__btn:focus-visible {
+  background: rgba(var(--rs-accent-rgb), 0.12);
+  border-color: var(--rs-accent);
+  color: var(--rs-accent);
+  box-shadow: none;
+}
+
+@media (max-width: 767px) {
+  /* icon-only chip: the 30s tour is reachable from the menu */
+  .classified-note__tour-btn {
+    display: none;
+  }
+
+  .classified-note__label {
+    font-size: 0.52rem;
+  }
+
+  .classified-note__bar {
+    padding: 0.22rem 0.3rem;
+  }
+}
+
+/* ---------- 10. Phone stage framing ---------- */
+@media (max-width: 767px) {
+  /* the closed machine is wide and short: nudge the viewport framing so it
+     fills the tall phone screen instead of floating in empty space */
+  #macbook-canvas {
+    transform: translateY(-7%);
+  }
+}
+
+/* ==========================================================================
+   2026-11-29 — COMPACT FAIR-USE PILL & REFINED MICROINTERACTIONS
+   ========================================================================== */
+.classified-note {
+  border-radius: 999px;
+  transition: opacity 0.28s var(--ease), transform 0.28s var(--ease), box-shadow 0.25s var(--ease), border-radius 0.22s var(--ease);
+}
+
+.classified-note.is-expanded {
+  border-radius: 12px;
+}
+
+.classified-note__bar {
+  gap: 0.32rem;
+  padding: 0.22rem 0.42rem 0.22rem 0.55rem;
+  border-bottom: 0;
+  border-radius: 999px;
+}
+
+.classified-note.is-expanded .classified-note__bar {
+  border-bottom: 1px solid var(--line);
+  border-radius: 12px 12px 0 0;
+}
+
+.classified-note__label {
+  font-size: 0.58rem;
+  letter-spacing: 0.09em;
+}
+
+.classified-note__tour-btn {
+  min-height: 26px;
+  min-width: 0;
+  padding: 0.16rem 0.52rem;
+  font-size: 0.55rem;
+  gap: 0.28rem;
+}
+
+html[data-theme="apple"] .classified-note__btn,
+html[data-theme="batcomputer"] .classified-note__btn,
+.classified-note__btn {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  border-radius: 999px;
+  font-size: 0.56rem;
+}
+
+/* Tactile spring presses & hover microinteractions */
+.btn:active,
+.reality-switch:active,
+.teardown-scrubber__btn:active,
+.teardown-orbit-btn:active,
+.teardown-view-btn:active,
+.wayne-cli-chip:active,
+.soundtrack-btn:active,
+.classified-note__btn:active {
+  transform: scale(0.97);
+}
+
+.btn--primary-hero {
+  overflow: hidden;
+}
+
+.btn--primary-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.28) 50%, transparent 80%);
+  transform: translateX(-130%);
+  transition: transform 0.65s var(--ease);
+  pointer-events: none;
+}
+
+.btn--primary-hero:hover::after,
+.btn--primary-hero:focus-visible::after {
+  transform: translateX(130%);
+}
+
+.brand__bat {
+  transition: fill 0.28s var(--ease), transform 0.35s var(--ease), filter 0.35s var(--ease);
+}
+
+.brand:hover .brand__bat {
+  transform: translateY(-1px) scale(1.07);
+  filter: drop-shadow(0 0 10px var(--rs-accent-glow));
+}
+
+.outro__bat {
+  transition: transform 0.5s var(--ease), opacity 0.4s var(--ease), filter 0.4s var(--ease);
+}
+
+.outro:hover .outro__bat {
+  opacity: 0.34;
+  transform: scale(1.06);
+  filter: drop-shadow(0 0 18px var(--rs-accent-glow));
+}
+
+.footer__top-link {
+  transition: color 0.25s var(--ease), transform 0.28s var(--ease);
+}
+
+.footer__top-link:hover,
+.footer__top-link:focus-visible {
+  transform: translateY(-3px);
+  color: var(--rs-accent);
+}
+
+.faq-item,
+.hud-gauge,
+.bench__row,
+.spec-table__row,
+.soundtrack-track-card {
+  transition: border-color 0.24s var(--ease), background-color 0.24s var(--ease), transform 0.28s var(--ease), box-shadow 0.28s var(--ease);
+}
+
+.faq-item:hover,
+.hud-gauge:hover {
+  border-color: rgba(var(--rs-accent-rgb), 0.38);
+}
+
+.soundtrack-track-card:hover {
+  transform: translateX(3px);
+}
+
+.bench__row:hover {
+  background: rgba(var(--rs-accent-rgb), 0.03);
+}
+
+@keyframes panelReveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.hud-panel:not([hidden]),
+.classified-note__content:not([hidden]) {
+  animation: panelReveal 0.24s var(--ease) both;
+}
+
+html[data-perf="low"] .btn--primary-hero::after,
+html[data-perf="low"] .hud-panel:not([hidden]),
+html[data-perf="low"] .classified-note__content:not([hidden]) {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Clean studio backdrop: remove fixed full-viewport background grid layer */
+.grid-lines {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn--primary-hero::after,
+  .hud-panel:not([hidden]),
+  .classified-note__content:not([hidden]) {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .btn:active,
+  .footer__top-link:hover,
+  .soundtrack-track-card:hover,
+  .brand:hover .brand__bat,
+  .outro:hover .outro__bat {
+    transform: none !important;
+  }
+}

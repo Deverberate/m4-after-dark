@@ -38,6 +38,20 @@
     }
   };
 
+  // Theme/view palette shared by the whole 3D stage. Apple Mode uses
+  // Apple Blue #0071E3; Bat Mode keeps signal red #FF2A2A.
+  const APPLE_BLUE = 0x0071e3;
+  const BAT_RED = 0xff2a2a;
+  let isBatMode = document.documentElement.getAttribute('data-theme') === 'batcomputer';
+  let isSkeletonView = document.documentElement.getAttribute('data-view') === 'skeleton';
+  let stageLabelEl = null;
+  let currentStageLabelBase = '01 // STEALTH REST — SPACE BLACK';
+
+  const accentHex = () => (isBatMode ? BAT_RED : APPLE_BLUE);
+  const accentCss = () => (isBatMode ? '#FF2A2A' : '#0071E3');
+  const accentRgba = (alpha) =>
+    isBatMode ? `rgba(255,42,42,${alpha})` : `rgba(0,113,227,${alpha})`;
+
   function createRoundedRectShape(w, d, r) {
     const shape = new THREE.Shape();
     const hw = w / 2;
@@ -171,7 +185,7 @@
     const isNarrow = () => window.innerWidth < 768;
 
     function detectQualityTier() {
-      if (isNarrow()) return 'low';
+      if (isNarrow() || document.documentElement.dataset.perf === 'low') return 'low';
       if (typeof navigator !== 'undefined') {
         if (typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 4) return 'low';
         if (typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 4) return 'low';
@@ -218,7 +232,7 @@
         ashParticles.visible = !effectsReduced;
       }
       if (typeof shardGroup !== 'undefined' && shardGroup) {
-        shardGroup.visible = !effectsReduced;
+        shardGroup.visible = false;
       }
     }
 
@@ -259,13 +273,17 @@
     neutralFill.position.set(-3, -2, 4);
     scene.add(neutralFill);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 2.4);
+    const rimLight = new THREE.DirectionalLight(APPLE_BLUE, 2.4);
     rimLight.position.set(-4.5, 5.0, -4.5);
     scene.add(rimLight);
 
     const batUnderglow = new THREE.PointLight(0xff2a2a, 0, 9, 1.4);
     batUnderglow.position.set(0, -1.65, 0.45);
     scene.add(batUnderglow);
+
+    const appleWrapFill = new THREE.DirectionalLight(0xcbd5e1, 0.55);
+    appleWrapFill.position.set(-4, 3.2, -5);
+    scene.add(appleWrapFill);
 
     // ------------------------------------------------------------------------
     // 4. Shared Materials (Refined Midnight Space Grey Unibody)
@@ -289,7 +307,7 @@
     });
 
     const keyBacklightMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
+      color: APPLE_BLUE,
       transparent: true,
       opacity: 0.35
     });
@@ -315,7 +333,7 @@
     });
 
     const lidEmblemRimMat = new THREE.LineBasicMaterial({
-      color: 0x38bdf8,
+      color: APPLE_BLUE,
       transparent: true,
       opacity: 0.45
     });
@@ -340,7 +358,7 @@
 
     const dieMat = new THREE.MeshStandardMaterial({
       color: 0x1e293b,
-      emissive: 0x38bdf8,
+      emissive: APPLE_BLUE,
       emissiveIntensity: 0.75,
       metalness: 0.9,
       roughness: 0.15
@@ -404,24 +422,399 @@
     });
 
     let radarAngle = 0;
-    let isBatMode = document.documentElement.getAttribute('data-theme') === 'batcomputer';
+
     const glbEmblemMat = new THREE.MeshPhysicalMaterial({
-      color: isBatMode ? 0x1a0303 : 0x05070a,
-      metalness: 0.96,
-      roughness: 0.05,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.04,
-      emissive: new THREE.Color(isBatMode ? 0xff2a2a : 0x000000),
-      emissiveIntensity: isBatMode ? 1.35 : 0
+      color: 0x05070a,
+      metalness: 0.22,
+      roughness: 0.14,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.08,
+      emissive: new THREE.Color(0x000000),
+      emissiveIntensity: 0
     });
+    // ------------------------------------------------------------------------
+    // Batcomputer finish: brushed tactical gunmetal chassis + obsidian black
+    // faceted Bat-emblem + glowing red optical core revealed on explode.
+    // Apple Mode restores every captured material color exactly.
+    // ------------------------------------------------------------------------
+    const BAT_CHASSIS_GUNMETAL = 0x525c6b;
+    const BAT_DECK_DARK = 0x1a1f28;
+    const originalColors = new WeakMap();
+
+    function stashMaterialColor(mat) {
+      if (!mat || !mat.color || originalColors.has(mat)) return;
+      originalColors.set(mat, mat.color.clone());
+    }
+
+    function paintMaterialBat(mat, hex) {
+      if (!mat || !mat.color) return;
+      stashMaterialColor(mat);
+      mat.color.setHex(hex);
+    }
+
+    function restoreMaterialColor(mat) {
+      const original = mat && originalColors.get(mat);
+      if (original) mat.color.copy(original);
+    }
+
+    function createBatDecalTexture() {
+      const c = document.createElement('canvas');
+      c.width = 1024;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      const path = new Path2D(
+        'M60 19L62.5 19L64.8 9L66.8 21.5L79.5 15.5L76.5 8L95 18.5L114 34L92 27.5L80.5 40L75.5 36.5L68.5 45L60 56L51.5 45L44.5 36.5L39.5 40L28 27.5L6 34L25 18.5L43.5 8L40.5 15.5L53.2 21.5L55.2 9L57.5 19ZM68 26.5L88.5 22L75 31.5ZM52 26.5L45 31.5L31.5 22Z'
+      );
+      ctx.save();
+      ctx.scale(1024 / 120, 512 / 60);
+      // Subtle drop shadow for crisp separation against gunmetal lid
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+      ctx.shadowBlur = 2.4;
+      ctx.fillStyle = '#07090d';
+      ctx.fill(path, 'evenodd');
+      ctx.shadowBlur = 0;
+      // Metallic bevel rim + geometric facet highlight
+      ctx.lineWidth = 0.7;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+      ctx.stroke(path);
+      ctx.beginPath();
+      ctx.moveTo(60, 19);
+      ctx.lineTo(60, 54);
+      ctx.moveTo(60, 32);
+      ctx.lineTo(79.5, 15.5);
+      ctx.moveTo(60, 32);
+      ctx.lineTo(40.5, 15.5);
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.28)';
+      ctx.lineWidth = 0.55;
+      ctx.stroke();
+      ctx.restore();
+      const tex = new THREE.CanvasTexture(c);
+      tex.minFilter = THREE.LinearFilter;
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function createOpticalCoreTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      const cx = 256;
+      const cy = 256;
+
+      const glow = ctx.createRadialGradient(cx, cy, 12, cx, cy, 236);
+      glow.addColorStop(0, 'rgba(255, 225, 225, 1)');
+      glow.addColorStop(0.18, 'rgba(255, 58, 58, 0.96)');
+      glow.addColorStop(0.48, 'rgba(255, 24, 24, 0.52)');
+      glow.addColorStop(0.78, 'rgba(180, 10, 10, 0.14)');
+      glow.addColorStop(1, 'rgba(255, 0, 0, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Optical aperture rings
+      ctx.strokeStyle = 'rgba(255, 120, 120, 0.9)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 86, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 42, 42, 0.72)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([18, 12]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, 134, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.minFilter = THREE.LinearFilter;
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    const batDecalTexture = createBatDecalTexture();
+    const opticalCoreTexture = createOpticalCoreTexture();
+    const batDecalMat = new THREE.MeshBasicMaterial({
+      map: batDecalTexture,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false
+    });
+
+    // Apple mark, drawn once as a crisp badge. The GLB's emblem mesh renders
+    // as a smeared blob, so both modes use flat decals laid on the lid face.
+    function createAppleDecalTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      const apple = new Path2D(
+        'M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701'
+      );
+      ctx.translate(256, 256);
+      ctx.scale(15.4, 15.4);
+      ctx.translate(-12, -12);
+      ctx.fillStyle = '#05070a';
+      ctx.fill(apple);
+      const tex = new THREE.CanvasTexture(c);
+      tex.minFilter = THREE.LinearFilter;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    const appleDecalTexture = createAppleDecalTexture();
+    let lidLogoApple = null;
+    let lidLogoBat = null;
+    let batOpticalCore = null;
+
+    function computeObjectLocalBox(obj) {
+      const localBox = new THREE.Box3();
+      if (!obj) return localBox;
+      const inverse = new THREE.Matrix4().copy(obj.matrixWorld).invert();
+      const tmp = new THREE.Box3();
+      obj.traverse((child) => {
+        if (!child.isMesh || !child.geometry) return;
+        if (!child.geometry.boundingBox) child.geometry.computeBoundingBox();
+        const matrix = new THREE.Matrix4().multiplyMatrices(inverse, child.matrixWorld);
+        tmp.copy(child.geometry.boundingBox).applyMatrix4(matrix);
+        localBox.union(tmp);
+      });
+      return localBox;
+    }
+
+    // Lays a flat mark on the display lid's outer face, in the lid's own
+    // coordinate space, so it stays glued to the shell through the hinge,
+    // the explode animation and orbit instead of drifting across the model.
+    function createLidLogoDecal(lidNode, texture, widthRatio, aspect, emblemNode) {
+      if (!lidNode || !texture) return null;
+      lidNode.updateMatrixWorld(true);
+      const box = computeObjectLocalBox(lidNode);
+      if (!isFinite(box.min.x) || !isFinite(box.max.x)) return null;
+
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      const dims = [size.x, size.y, size.z];
+      const normalIdx = dims.indexOf(Math.min(dims[0], dims[1], dims[2]));
+      const axes = [
+        new THREE.Vector3(1, 0, 0),
+        new THREE.Vector3(0, 1, 0),
+        new THREE.Vector3(0, 0, 1)
+      ];
+      const normal = axes[normalIdx].clone();
+
+      // The badge sits on the lid's back, so it tells us which of the two
+      // faces to lay the mark on — and where the shell's own logo cutout is,
+      // so the new mark lands on top of it instead of beside it.
+      let anchor = center.clone();
+      if (emblemNode) {
+        const emblemCenterWorld = new THREE.Box3().setFromObject(emblemNode).getCenter(new THREE.Vector3());
+        const emblemCenter = lidNode.worldToLocal(emblemCenterWorld.clone());
+        if (emblemCenter.clone().sub(center).dot(normal) < 0) normal.negate();
+        anchor = emblemCenter;
+      }
+
+      const up = new THREE.Vector3();
+      if (glbLidPivot) {
+        // Match the Apple logo's exact orientation (ears toward front lip when closed,
+        // upright to viewers behind the display when open).
+        const hingeWorld = glbLidPivot.getWorldPosition(new THREE.Vector3());
+        const hingeLocal = lidNode.worldToLocal(hingeWorld.clone());
+        up.copy(anchor).sub(hingeLocal);
+      }
+      up.addScaledVector(normal, -up.dot(normal));
+      if (up.lengthSq() < 1e-6) {
+        const others = [0, 1, 2].filter((i) => i !== normalIdx);
+        const depthIdx = dims[others[0]] <= dims[others[1]] ? others[0] : others[1];
+        up.copy(axes[depthIdx]);
+        up.addScaledVector(normal, -up.dot(normal));
+      }
+      up.normalize();
+
+      // right x up = normal keeps the texture unmirrored on the outer face.
+      const right = new THREE.Vector3().crossVectors(up, normal).normalize();
+      up.crossVectors(normal, right).normalize();
+
+      const faceAxes = [0, 1, 2].filter((i) => i !== normalIdx);
+      const lidWidth = Math.max(dims[faceAxes[0]], dims[faceAxes[1]]);
+      const width = Math.max(0.05, lidWidth * widthRatio);
+      const height = width / aspect;
+
+      const mat = new THREE.MeshBasicMaterial({
+        map: texture,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.FrontSide,
+        toneMapped: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -6,
+        polygonOffsetUnits: -6
+      });
+      const decal = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
+      decal.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, normal));
+      const baseOffset = Math.max(0.002, width * 0.003);
+      decal.position
+        .copy(anchor)
+        .addScaledVector(normal, baseOffset);
+      decal.renderOrder = 3;
+      decal.userData.lidLogoDecal = true;
+      decal.userData.basePos = decal.position.clone();
+      decal.userData.normal = normal.clone();
+      decal.userData.width = width;
+      decal.userData.baseOffset = baseOffset;
+      decal.visible = false;
+      lidNode.add(decal);
+      return decal;
+    }
+
+    function createEmblemBatDecal(meshNode, material) {
+      if (!meshNode || !meshNode.geometry || !meshNode.geometry.attributes || !meshNode.geometry.attributes.position) return null;
+      const geometry = meshNode.geometry;
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      const box = geometry.boundingBox;
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+
+      // The emblem geometry is a shallow extruded badge: its thinnest axis is
+      // the face normal, its tallest axis is "up". Build the bat quad directly
+      // in that local space, then copy the emblem's local matrix so it tracks
+      // the lid hinge exactly instead of guessing parent-space offsets.
+      const dims = [size.x, size.y, size.z];
+      const normalIdx = dims.indexOf(Math.min(dims[0], dims[1], dims[2]));
+      const otherAxes = [0, 1, 2].filter((i) => i !== normalIdx);
+      const upIdx = dims[otherAxes[0]] >= dims[otherAxes[1]] ? otherAxes[0] : otherAxes[1];
+      const widthIdx = otherAxes.find((i) => i !== upIdx);
+      const unitAxes = [
+        new THREE.Vector3(1, 0, 0),
+        new THREE.Vector3(0, 1, 0),
+        new THREE.Vector3(0, 0, 1)
+      ];
+      const normal = unitAxes[normalIdx].clone();
+      const up = unitAxes[upIdx].clone();
+
+      meshNode.updateMatrix();
+      const shellBox = computeObjectLocalBox(meshNode.parent || meshNode);
+      const shellCenter = shellBox.getCenter(new THREE.Vector3());
+      const emblemCenterParent = center.clone().applyMatrix4(meshNode.matrix);
+      const normalParent = normal.clone().transformDirection(meshNode.matrix);
+      const outward = emblemCenterParent.clone().sub(shellCenter);
+      if (outward.dot(normalParent) < 0) normal.negate();
+
+      // Re-derive the horizontal axis after any normal flip so the bat stays
+      // upright and unskewed on whichever side of the lid faces outward.
+      const right = new THREE.Vector3().crossVectors(up, normal).normalize();
+      up.crossVectors(normal, right).normalize();
+
+      const width = Math.max(0.01, dims[widthIdx] * 1.04);
+      const height = Math.max(0.01, Math.min(dims[upIdx] * 0.62, width * 0.56));
+      const push = Math.max(0.003, Math.max(dims[0], dims[1], dims[2]) * 0.014);
+
+      // Sit on the badge's outer face, not its midpoint, or the lid occludes it.
+      const faceCoord = normal.x > 0 ? box.max.x
+        : normal.y > 0 ? box.max.y
+        : normal.z > 0 ? box.max.z
+        : normal.x < 0 ? box.min.x
+        : normal.y < 0 ? box.min.y
+        : box.min.z;
+      const faceOffset = faceCoord - center.dot(normal) + push;
+
+      const positions = [];
+      const uvs = [];
+      const corners = [
+        [-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]
+      ];
+      corners.forEach(([sx, sy, u, v]) => {
+        const p = center.clone()
+          .addScaledVector(right, sx * width / 2)
+          .addScaledVector(up, sy * height / 2)
+          .addScaledVector(normal, faceOffset);
+        positions.push(p.x, p.y, p.z);
+        uvs.push(u, v);
+      });
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex([0, 1, 2, 0, 2, 3]);
+      geo.computeVertexNormals();
+
+      const decal = new THREE.Mesh(geo, material);
+      decal.matrixAutoUpdate = false;
+      decal.matrix.copy(meshNode.matrix);
+      decal.renderOrder = 4;
+      decal.visible = false;
+      return decal;
+    }
+
     let screenEvent = null;
     let screenDirty = true;
     let lastScreenDrawMs = 0;
 
+    // Static radar furniture (grid, rings, labels) is drawn once per theme and
+    // blitted every frame, so the sweep stays smooth while scrolling instead
+    // of rebuilding dozens of strokes on the way into the stage.
+    let radarBackdrop = null;
+    let radarBackdropKey = '';
+
+    function buildRadarBackdrop() {
+      const key = `${isBatMode ? 'bat' : 'apple'}:${xdrCanvas.width}x${xdrCanvas.height}`;
+      if (radarBackdrop && radarBackdropKey === key) return radarBackdrop;
+
+      const w = xdrCanvas.width;
+      const h = xdrCanvas.height;
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      const primary = accentCss();
+      const secondary = accentRgba(0.22);
+
+      ctx.fillStyle = isBatMode ? '#090103' : '#f6f8fb';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = secondary;
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 32) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let y = 0; y < h; y += 32) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+      const radius = 92;
+      [0.35, 0.68, 1.0].forEach((r) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius * r, 0, Math.PI * 2);
+        ctx.strokeStyle = secondary;
+        ctx.stroke();
+      });
+
+      ctx.fillStyle = primary;
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText(isBatMode ? 'WAYNETECH // BATCOMPUTER OS' : 'MACBOOK AIR // APPLE M4', 18, 26);
+
+      ctx.fillStyle = isBatMode ? 'rgba(241, 245, 249, 0.85)' : 'rgba(13, 15, 18, 0.72)';
+      ctx.font = '11px monospace';
+      ctx.fillText('10-CORE CPU  |  10-CORE GPU  |  120 GB/S', 18, h - 26);
+      ctx.fillText('GOTHAM SECTOR 04', w - 135, 26);
+
+      radarBackdrop = c;
+      radarBackdropKey = key;
+      return c;
+    }
+
     function drawXdrRadar(power, nowMs) {
       const w = xdrCanvas.width;
       const h = xdrCanvas.height;
-      xdrCtx.fillStyle = '#020305';
+      xdrCtx.fillStyle = isBatMode ? '#090103' : '#f6f8fb';
       xdrCtx.fillRect(0, 0, w, h);
 
       if (power > 0.02) {
@@ -434,14 +827,14 @@
         if (hasEvent) {
           const remaining = screenEvent.expiresAt - nowMs;
           const fadeAlpha = remaining < 900 ? Math.max(0, remaining / 900) : 1;
-          const color = screenEvent.alertColor || (isBatMode ? '#FF2A2A' : '#38BDF8');
+          const color = screenEvent.alertColor || accentCss();
           const pulse = 0.55 + 0.45 * Math.sin(nowMs * 0.008);
 
           xdrCtx.save();
           xdrCtx.globalAlpha = fadeAlpha;
 
           // Subtle grid
-          xdrCtx.strokeStyle = isBatMode ? 'rgba(255,42,42,0.14)' : 'rgba(56,189,248,0.14)';
+          xdrCtx.strokeStyle = accentRgba(0.14);
           xdrCtx.lineWidth = 1;
           for (let x = 0; x < w; x += 32) {
             xdrCtx.beginPath();
@@ -462,11 +855,11 @@
           xdrCtx.font = 'bold 16px monospace';
           xdrCtx.fillText(`> EXEC: ${String(screenEvent.command || '').toUpperCase()}`, 26, 44);
 
-          xdrCtx.fillStyle = 'rgba(255,255,255,0.2)';
+          xdrCtx.fillStyle = isBatMode ? 'rgba(255,255,255,0.2)' : 'rgba(13,15,18,0.12)';
           xdrCtx.fillRect(26, 56, w - 52, 1);
 
           // Up to 4 crisp monospace lines
-          xdrCtx.fillStyle = '#F8FAFC';
+          xdrCtx.fillStyle = isBatMode ? '#F8FAFC' : '#0d0f12';
           xdrCtx.font = '14px monospace';
           (screenEvent.lines || []).slice(0, 4).forEach((line, i) => {
             xdrCtx.fillText(String(line).slice(0, 48), 26, 94 + i * 36);
@@ -475,48 +868,30 @@
           // Footer status
           xdrCtx.fillStyle = color;
           xdrCtx.font = '11px monospace';
-          xdrCtx.fillText('WAYNE OS // LIVE XDR TELEMETRY SYNC', 26, h - 26);
+          xdrCtx.fillText(
+            isBatMode ? 'WAYNE OS // LIVE XDR TELEMETRY SYNC' : 'MACBOOK AIR // LIVE XDR TELEMETRY',
+            26,
+            h - 26
+          );
           xdrCtx.restore();
 
           screenDirty = true;
           return;
         }
 
-        const primary = isBatMode ? '#FF2A2A' : '#38BDF8';
-        const secondary = isBatMode ? 'rgba(255,42,42,0.22)' : 'rgba(56,189,248,0.20)';
-
-        xdrCtx.strokeStyle = secondary;
-        xdrCtx.lineWidth = 1;
-        for (let x = 0; x < w; x += 32) {
-          xdrCtx.beginPath();
-          xdrCtx.moveTo(x, 0);
-          xdrCtx.lineTo(x, h);
-          xdrCtx.stroke();
-        }
-        for (let y = 0; y < h; y += 32) {
-          xdrCtx.beginPath();
-          xdrCtx.moveTo(0, y);
-          xdrCtx.lineTo(w, y);
-          xdrCtx.stroke();
-        }
-
+        const primary = accentCss();
         const cx = w * 0.5;
         const cy = h * 0.50;
         const radius = 92;
 
-        [0.35, 0.68, 1.0].forEach((r) => {
-          xdrCtx.beginPath();
-          xdrCtx.arc(cx, cy, radius * r, 0, Math.PI * 2);
-          xdrCtx.strokeStyle = secondary;
-          xdrCtx.stroke();
-        });
+        xdrCtx.drawImage(buildRadarBackdrop(), 0, 0);
 
         xdrCtx.save();
         xdrCtx.translate(cx, cy);
         xdrCtx.rotate(radarAngle);
         const grad = xdrCtx.createRadialGradient(0, 0, 4, 0, 0, radius);
-        grad.addColorStop(0, isBatMode ? 'rgba(255,42,42,0.55)' : 'rgba(56,189,248,0.55)');
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        grad.addColorStop(0, accentRgba(0.55));
+        grad.addColorStop(1, accentRgba(0));
         xdrCtx.fillStyle = grad;
         xdrCtx.beginPath();
         xdrCtx.moveTo(0, 0);
@@ -531,15 +906,6 @@
         xdrCtx.lineWidth = 2;
         xdrCtx.stroke();
         xdrCtx.restore();
-
-        xdrCtx.fillStyle = primary;
-        xdrCtx.font = 'bold 12px monospace';
-        xdrCtx.fillText(isBatMode ? 'WAYNETECH // BATCOMPUTER OS' : 'MACBOOK AIR // APPLE M4', 18, 26);
-
-        xdrCtx.fillStyle = 'rgba(241, 245, 249, 0.85)';
-        xdrCtx.font = '11px monospace';
-        xdrCtx.fillText('10-CORE CPU  |  10-CORE GPU  |  120 GB/S', 18, h - 26);
-        xdrCtx.fillText('GOTHAM SECTOR 04', w - 135, 26);
       }
 
       screenDirty = true;
@@ -575,6 +941,7 @@
     const LID_H = 0.038;
 
     const proceduralShellMeshes = [];
+    let procBatDecal = null;
 
     // --- GROUP 1: Unibody Bottom Chassis (0.075 base, Rounded 0.10, 4 Feet, Ports) ---
     const bottomChassisGroup = new THREE.Group();
@@ -614,163 +981,122 @@
     proceduralShellMeshes.push(audioJack);
     laptopRoot.add(bottomChassisGroup);
 
-    // --- GROUP 2: Internal Logic Board, Apple M4 Silicon Die & Fanless Thermal Heat Spreader ---
+    // --- GROUP 2: Precision Fanless M4 Air Logic Board & Passive Thermal Architecture ---
     const logicBoardGroup = new THREE.Group();
-    const pcbMesh = new THREE.Mesh(new THREE.BoxGeometry(W * 0.84, 0.020, D * 0.58), pcbMat);
-    pcbMesh.position.set(0, 0.022, -0.22);
+    const boardMat = new THREE.MeshStandardMaterial({
+      color: 0x0c1017,
+      metalness: 0.28,
+      roughness: 0.62
+    });
+    const shieldMat = new THREE.MeshStandardMaterial({
+      color: 0x1b222c,
+      metalness: 0.78,
+      roughness: 0.28
+    });
+    const memPackageMat = new THREE.MeshStandardMaterial({
+      color: 0x10141c,
+      metalness: 0.45,
+      roughness: 0.42
+    });
+
+    // Rounded dark matte logic board PCB
+    const pcbGeo = createRoundedBoxGeometry(W * 0.78, 0.020, D * 0.44, 0.055);
+    const pcbMesh = new THREE.Mesh(pcbGeo, boardMat);
+    pcbMesh.position.set(0, 0.020, -0.24);
     logicBoardGroup.add(pcbMesh);
 
-    // Gold PCB Traces
+    // Clean 90-degree orthogonal micro-bus traces
     const tracePts = [];
-    for (let i = -5; i <= 5; i++) {
-      tracePts.push(new THREE.Vector3(i * 0.18, 0.035, -0.72));
-      tracePts.push(new THREE.Vector3(i * 0.10, 0.035, -0.22));
-      tracePts.push(new THREE.Vector3(i * 0.10, 0.035, -0.22));
-      tracePts.push(new THREE.Vector3(i * 0.20, 0.035, 0.28));
-    }
+    [-0.36, -0.18, 0.18, 0.36].forEach((zOff) => {
+      tracePts.push(new THREE.Vector3(-1.05, 0.042, -0.24 + zOff * 0.55));
+      tracePts.push(new THREE.Vector3(-0.34, 0.042, -0.24 + zOff * 0.55));
+      tracePts.push(new THREE.Vector3(0.34, 0.042, -0.24 + zOff * 0.55));
+      tracePts.push(new THREE.Vector3(1.05, 0.042, -0.24 + zOff * 0.55));
+    });
+    [-0.65, 0.65].forEach((xOff) => {
+      tracePts.push(new THREE.Vector3(xOff, 0.042, -0.58));
+      tracePts.push(new THREE.Vector3(xOff, 0.042, 0.08));
+    });
+    traceMat.opacity = 0.38;
     logicBoardGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(tracePts), traceMat));
 
-    // Glowing Apple M4 Silicon Die (Center) — The Scout (10-Core CPU / 10-Core GPU)
-    const dieSubstrate = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.028, 0.50), darkDeckMat);
-    dieSubstrate.position.set(0, 0.038, -0.22);
+    // Etched M4 Silicon Die Top Texture
+    function createM4DieTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#131822';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.22)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(10, 10, 236, 236);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '600 68px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('M4', 128, 120);
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.72)';
+      ctx.font = '500 18px monospace';
+      ctx.fillText('3NM · 10C / 10C', 128, 182);
+      const tex = new THREE.CanvasTexture(c);
+      tex.minFilter = THREE.LinearFilter;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    // Rounded Ceramic Package Substrate + Brushed Apple M4 Silicon Die
+    const dieSubstrate = new THREE.Mesh(createRoundedBoxGeometry(0.54, 0.018, 0.54, 0.03), memPackageMat);
+    dieSubstrate.position.set(0, 0.036, -0.24);
     logicBoardGroup.add(dieSubstrate);
 
-    const dieCore = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.036, 0.32), dieMat);
-    dieCore.position.set(0, 0.044, -0.22);
+    const dieCoreGeo = createRoundedBoxGeometry(0.36, 0.022, 0.36, 0.025);
+    const dieCore = new THREE.Mesh(dieCoreGeo, dieMat);
+    dieCore.position.set(0, 0.048, -0.24);
     logicBoardGroup.add(dieCore);
 
-    // Fanless Aluminum Heat Spreader & Vapor Diffusion Architecture (0 dB Acoustic Stealth)
-    const heatSpreader = new THREE.Mesh(new THREE.BoxGeometry(W * 0.62, 0.016, 0.32), copperMat);
-    heatSpreader.position.set(0, 0.042, -0.22);
+    const dieLabelPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.31, 0.31),
+      new THREE.MeshBasicMaterial({ map: createM4DieTexture(), transparent: true })
+    );
+    dieLabelPlane.rotation.x = -Math.PI / 2;
+    dieLabelPlane.position.set(0, 0.080, -0.24);
+    logicBoardGroup.add(dieLabelPlane);
+
+    // 2x Unified Memory (LPDDR5X) Chips flanking the M4 Die
+    [-0.38, 0.38].forEach((xPos) => {
+      const ramChip = new THREE.Mesh(createRoundedBoxGeometry(0.14, 0.016, 0.34, 0.015), memPackageMat);
+      ramChip.position.set(xPos, 0.038, -0.24);
+      logicBoardGroup.add(ramChip);
+    });
+
+    // Symmetric Brushed Titanium EMI Shields (NAND Flash, PMIC, Thunderbolt Controllers)
+    [[-0.84, -0.24, 0.44, 0.38], [0.84, -0.24, 0.44, 0.38], [-0.46, -0.54, 0.36, 0.14], [0.46, -0.54, 0.36, 0.14]].forEach(([sx, sz, sw, sd]) => {
+      const shield = new THREE.Mesh(createRoundedBoxGeometry(sw, 0.018, sd, 0.02), shieldMat);
+      shield.position.set(sx, 0.036, sz);
+      logicBoardGroup.add(shield);
+    });
+
+    // Passive Graphite-Copper Fanless Thermal Spreader Bar (0 dB Air Architecture)
+    const heatSpreader = new THREE.Mesh(createRoundedBoxGeometry(W * 0.56, 0.010, 0.12, 0.02), copperMat);
+    heatSpreader.position.set(0, 0.042, -0.56);
     logicBoardGroup.add(heatSpreader);
 
-    [-0.78, 0.78].forEach((xPos) => {
-      const vaporShield = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.014, 0.20), anodizedMat);
-      vaporShield.position.set(xPos * 0.55, 0.046, -0.22);
-      logicBoardGroup.add(vaporShield);
-    });
-
     const sigPts = [
-      new THREE.Vector3(-0.8, 0.046, -0.22), new THREE.Vector3(0.8, 0.046, -0.22),
-      new THREE.Vector3(0, 0.046, -0.66), new THREE.Vector3(0, 0.046, 0.20)
+      new THREE.Vector3(-0.84, 0.058, -0.24), new THREE.Vector3(0.84, 0.058, -0.24),
+      new THREE.Vector3(0, 0.058, -0.56), new THREE.Vector3(0, 0.058, 0.06)
     ];
+    signalPathMat.opacity = 0.55;
     logicBoardGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(sigPts), signalPathMat));
 
-    // --- Crystalline EdgesGeometry Shards + Iridescent Fresnel ShaderMaterial (Igloo Aesthetic) ---
-    // Zero multi-pass transmission overhead for locked 60 FPS on mobile
+    // Kept empty & hidden (no floating low-poly shards or fan spokes on fanless Air)
     const shardGroup = new THREE.Group();
-    shardGroup.position.set(0, 0.048, -0.22);
-
-    const shardShaderMat = new THREE.ShaderMaterial({
-      uniforms: {
-        uBaseColor: { value: new THREE.Color(isBatMode ? 0x220505 : 0x071524) },
-        uFresnelColor: { value: new THREE.Color(isBatMode ? 0xff2a2a : 0x38bdf8) },
-        uFresnelBias: { value: 0.08 },
-        uFresnelScale: { value: 0.92 },
-        uFresnelPower: { value: 2.2 },
-        uOpacity: { value: 0.45 }
-      },
-      vertexShader: `
-        varying vec3 vNormal;
-        varying vec3 vViewPosition;
-        void main() {
-          vNormal = normalize(normalMatrix * normal);
-          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-          vViewPosition = -mvPos.xyz;
-          gl_Position = projectionMatrix * mvPos;
-        }
-      `,
-      fragmentShader: `
-        uniform vec3 uBaseColor;
-        uniform vec3 uFresnelColor;
-        uniform float uFresnelBias;
-        uniform float uFresnelScale;
-        uniform float uFresnelPower;
-        uniform float uOpacity;
-        varying vec3 vNormal;
-        varying vec3 vViewPosition;
-        void main() {
-          vec3 viewDir = normalize(vViewPosition);
-          vec3 norm = normalize(vNormal);
-          float fresnel = uFresnelBias + uFresnelScale * pow(1.0 - abs(dot(viewDir, norm)), uFresnelPower);
-          fresnel = clamp(fresnel, 0.0, 1.0);
-          vec3 col = mix(uBaseColor, uFresnelColor, fresnel);
-          gl_FragColor = vec4(col, clamp(uOpacity + fresnel * 0.45, 0.0, 0.95));
-        }
-      `,
-      transparent: true,
-      depthWrite: false
-    });
-
-    const shardEdgeMat = new THREE.LineBasicMaterial({
-      color: isBatMode ? 0xff4d4d : 0x7dd3fc,
-      transparent: true,
-      opacity: 0.8
-    });
-
+    shardGroup.visible = false;
+    const shardShaderMat = null;
+    const shardEdgeMat = null;
     const shardMeshes = [];
-    // 8 Faceted crystalline shards surrounding the M4 silicon die
-    const shardGeos = [
-      new THREE.OctahedronGeometry(0.11, 0),
-      new THREE.TetrahedronGeometry(0.13, 0),
-      new THREE.ConeGeometry(0.07, 0.16, 5),
-      new THREE.OctahedronGeometry(0.09, 0),
-      new THREE.TetrahedronGeometry(0.12, 0),
-      new THREE.ConeGeometry(0.08, 0.15, 5),
-      new THREE.OctahedronGeometry(0.10, 0),
-      new THREE.TetrahedronGeometry(0.11, 0)
-    ];
-
-    const shardAngles = [0, 0.78, 1.57, 2.35, 3.14, 3.92, 4.71, 5.49];
-    shardAngles.forEach((ang, idx) => {
-      const dist = 0.38 + (idx % 3) * 0.06;
-      const geo = shardGeos[idx % shardGeos.length];
-      const shardMesh = new THREE.Mesh(geo, shardShaderMat);
-      const bx = Math.cos(ang) * dist;
-      const bz = Math.sin(ang) * dist;
-      const by = ((idx % 2) - 0.5) * 0.03;
-      shardMesh.position.set(bx, by, bz);
-      shardMesh.rotation.set((idx * 0.4) % Math.PI, (idx * 0.8) % Math.PI, (idx * 0.5) % Math.PI);
-      shardMesh.userData = {
-        baseX: bx,
-        baseY: by,
-        baseZ: bz,
-        rotSpeedX: 0.003 + (idx % 3) * 0.002,
-        rotSpeedY: 0.004 + (idx % 2) * 0.003
-      };
-
-      // Crystalline EdgesGeometry for signature Igloo facet highlights
-      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 15), shardEdgeMat);
-      shardMesh.add(edges);
-
-      shardGroup.add(shardMesh);
-      shardMeshes.push(shardMesh);
-    });
-
-    shardGroup.visible = !effectsReduced;
-    logicBoardGroup.add(shardGroup);
-
-    // Dual Virtual CAD Diagnostic Turbines (Tactical HUD Telemetry)
     const turbines = [];
-    [-0.85, 0.85].forEach((xPos) => {
-      const fanHousing = new THREE.Group();
-      fanHousing.position.set(xPos, 0.042, -0.32);
-
-      const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.024, 20, 1, true), anodizedMat);
-      fanHousing.add(ring);
-
-      const rotor = new THREE.Group();
-      for (let b = 0; b < 10; b++) {
-        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.016, 0.028), fanBladeMat);
-        const angle = (b / 10) * Math.PI * 2;
-        blade.position.set(Math.cos(angle) * 0.13, 0, Math.sin(angle) * 0.13);
-        blade.rotation.y = -angle + 0.35;
-        rotor.add(blade);
-      }
-      fanHousing.add(rotor);
-      turbines.push(rotor);
-      logicBoardGroup.add(fanHousing);
-    });
+    logicBoardGroup.add(shardGroup);
     laptopRoot.add(logicBoardGroup);
 
     // --- GROUP 3: Full-Width Keyboard Deck, 6x14 Keys, Speaker Grilles & 1.60x1.00 Trackpad ---
@@ -941,6 +1267,15 @@
     displayHingeGroup.add(leafEdges);
     proceduralShellMeshes.push(leafEdges);
 
+    // Bat Mode decal for the procedural fallback lid (Apple logo is hidden on toggle).
+    const procBatGeo = new THREE.PlaneGeometry(0.34, 0.17);
+    procBatGeo.rotateX(-Math.PI / 2);
+    procBatDecal = new THREE.Mesh(procBatGeo, batDecalMat);
+    procBatDecal.position.set(0, LID_H + 0.006, D / 2 - 0.04 - 0.075);
+    procBatDecal.visible = false;
+    displayHingeGroup.add(procBatDecal);
+    proceduralShellMeshes.push(procBatDecal);
+
     // Slim 0.06-unit Black Bezel + Liquid Retina XDR Screen
     const bezelW = W - 0.04;
     const bezelD = D - 0.04;
@@ -984,6 +1319,10 @@
     // 6B. Official Draco-Compressed GLB Asset Loader (./assets/models/macbook_air_m4.glb)
     // ------------------------------------------------------------------------
     let glbLoaded = false;
+    let glbEmblemNode = null;
+    let glbLidShellMat = null;
+    let glbBatDecal = null;
+    const glbKeycapMats = new Set();
     let glbLidPivot = null;
     let glbNode19 = null;
     let glbRestOpenRad = (111.8 * Math.PI) / 180;
@@ -1014,6 +1353,7 @@
           const node4 = glbScene.getObjectByName('aljtiWupdNemGeL'); // Display lid
           const node19 = glbScene.getObjectByName('vabLMAUcxMPEVQs'); // Lower unibody
           const mesh3Node = glbScene.getObjectByName('tBrMEMQZUdVwByI'); // Lid emblem (Mesh 3)
+          glbEmblemNode = mesh3Node;
           const mesh6Node = glbScene.getObjectByName('rDFfyciWhHsbLaX'); // XDR Screen (Mesh 6)
           const node38 = glbScene.getObjectByName('nhleesIgxkWxxju'); // Keycaps
 
@@ -1096,32 +1436,75 @@
             });
           }
 
-          // Style Mesh 3 (tBrMEMQZUdVwByI) lid emblem (material prepared up front)
+          // Capture the outer aluminum lid shell material from node4 (brightest
+          // non-black large mesh, avoiding the dark inner display bezel) so we
+          // can seamlessly plug the Apple cutout hole in Batcomputer mode.
+          if (node4) {
+            let bestScore = -1;
+            node4.traverse((child) => {
+              if (!child.isMesh || !child.material) return;
+              if (mesh3Node && (child === mesh3Node || mesh3Node.children.includes(child))) return;
+              if (mesh6Node && (child === mesh6Node || mesh6Node.children.includes(child))) return;
+              const mat = Array.isArray(child.material) ? child.material[0] : child.material;
+              const lum = mat && mat.color ? (mat.color.r + mat.color.g + mat.color.b) / 3 : 0;
+              if (lum < 0.15) return; // skip black display bezel / backing plates
+              if (child.geometry) {
+                if (!child.geometry.boundingBox) child.geometry.computeBoundingBox();
+                const s = child.geometry.boundingBox.getSize(new THREE.Vector3());
+                const area = s.x * s.y + s.y * s.z + s.x * s.z;
+                const score = area * (0.5 + lum);
+                if (score > bestScore) {
+                  bestScore = score;
+                  glbLidShellMat = mat;
+                }
+              }
+            });
+          }
+
+          // Keep Mesh 3 (tBrMEMQZUdVwByI) visible ALWAYS so the Apple-shaped
+          // cutout hole in the lid never reveals the keyboard underneath.
           if (mesh3Node) {
             mesh3Node.traverse((child) => {
               if (child.isMesh) {
                 child.material = glbEmblemMat;
               }
             });
+            mesh3Node.visible = true;
           }
 
           // Register Node 38 (nhleesIgxkWxxju) keycaps for pulseKeys()
+          const keycapMeshSet = new Set();
           if (node38) {
             node38.traverse((child) => {
               if (child.isMesh && child.material) {
+                keycapMeshSet.add(child);
                 const clonedMat = child.material.clone();
+                if (typeof clonedMat.roughness === 'number') clonedMat.roughness = 0.62;
+                clonedMat.needsUpdate = true;
                 child.material = clonedMat;
+                glbKeycapMats.add(clonedMat);
                 keycapStates.push({ mat: clonedMat, expiresAt: 0 });
               }
             });
           }
 
-          // Register all non-screen, non-emblem GLB materials for [T] wireframe toggle
+          // Register GLB materials for wireframe toggle & smooth out noisy
+          // bump/normal/roughness maps so the aluminum unibody reads sleek.
           glbScene.traverse((child) => {
             if (!child.isMesh || !child.material) return;
             if (mesh6Node && (child === mesh6Node || mesh6Node.children.includes(child))) return;
+            const isKeycap = keycapMeshSet.has(child);
+            const isEmblem = mesh3Node && (child === mesh3Node || mesh3Node.children.includes(child));
             const mats = Array.isArray(child.material) ? child.material : [child.material];
             mats.forEach((m) => {
+              if (!isKeycap && !isEmblem) {
+                if (m.normalMap) m.normalMap = null;
+                if (m.bumpMap) m.bumpMap = null;
+                if (m.roughnessMap) m.roughnessMap = null;
+                if (typeof m.roughness === 'number') m.roughness = 0.26;
+                if (typeof m.metalness === 'number') m.metalness = Math.max(m.metalness, 0.72);
+                m.needsUpdate = true;
+              }
               if (!wireframeMeshes.includes(m)) {
                 wireframeMeshes.push(m);
               }
@@ -1131,7 +1514,27 @@
           laptopRoot.add(glbHolder);
           glbLoaded = true;
           proceduralShellMeshes.forEach((m) => { m.visible = false; });
-          if (isBatMode) syncRealityTheme('batcomputer');
+
+          // Both lid marks are placed after the wireframe scan so they are
+          // never tinted or flattened into the skeleton view.
+          if (node4) {
+            lidLogoApple = createLidLogoDecal(node4, appleDecalTexture, 0.15, 1, mesh3Node);
+            batOpticalCore = createLidLogoDecal(node4, opticalCoreTexture, 0.16, 1, mesh3Node);
+            lidLogoBat = createLidLogoDecal(node4, batDecalTexture, 0.25, 2, mesh3Node);
+            if (batOpticalCore) {
+              batOpticalCore.renderOrder = 2;
+              batOpticalCore.position
+                .copy(batOpticalCore.userData.basePos)
+                .addScaledVector(batOpticalCore.userData.normal, -0.002);
+              batOpticalCore.userData.show = isBatMode;
+            }
+            if (lidLogoApple) lidLogoApple.userData.show = !isBatMode;
+            if (lidLogoBat) {
+              lidLogoBat.renderOrder = 4;
+              lidLogoBat.userData.show = isBatMode;
+            }
+          }
+          applyVisualState();
           screenDirty = true;
           if (xdrTexture) xdrTexture.needsUpdate = true;
           if (glbXdrTexture) glbXdrTexture.needsUpdate = true;
@@ -1172,6 +1575,7 @@
         transparent: true,
         opacity: 0
       });
+      lineMat.userData.themeAccent = hexColor !== BAT_RED;
       caliperMaterials.push(lineMat);
 
       const lineGeo = new THREE.BufferGeometry().setFromPoints([startVec, endVec]);
@@ -1182,7 +1586,7 @@
       c.height = 64;
       const ctx = c.getContext('2d');
       ctx.fillStyle = 'rgba(5, 7, 10, 0.88)';
-      ctx.strokeStyle = hexColor === 0xff2a2a ? '#FF2A2A' : '#38BDF8';
+      ctx.strokeStyle = hexColor === 0xff2a2a ? '#FF2A2A' : '#0071E3';
       ctx.lineWidth = 2;
       ctx.fillRect(2, 8, 316, 48);
       ctx.strokeRect(2, 8, 316, 48);
@@ -1206,44 +1610,40 @@
       calipersGroup.add(sprite);
     }
 
-    createCaliper('1.13 CM UNIBODY', new THREE.Vector3(-1.78, -0.7, 0.4), new THREE.Vector3(-2.55, -0.65, 0.4), 0x38bdf8);
+    createCaliper('1.13 CM UNIBODY', new THREE.Vector3(-1.78, -0.7, 0.4), new THREE.Vector3(-2.55, -0.65, 0.4), APPLE_BLUE);
     createCaliper('10-CORE GPU', new THREE.Vector3(0, -0.1, -0.26), new THREE.Vector3(2.2, 0.05, -0.26), 0xff2a2a);
-    createCaliper('120 GB/S BUS', new THREE.Vector3(-0.3, -0.1, 0.1), new THREE.Vector3(-2.35, 0.15, 0.1), 0x38bdf8);
-    createCaliper('FANLESS STEALTH', new THREE.Vector3(0.96, -0.1, -0.36), new THREE.Vector3(2.25, -0.45, -0.36), 0x38bdf8);
+    createCaliper('120 GB/S BUS', new THREE.Vector3(-0.3, -0.1, 0.1), new THREE.Vector3(-2.35, 0.15, 0.1), APPLE_BLUE);
+    createCaliper('FANLESS STEALTH', new THREE.Vector3(0.96, -0.1, -0.36), new THREE.Vector3(2.25, -0.45, -0.36), APPLE_BLUE);
 
     laptopRoot.add(calipersGroup);
 
     // ------------------------------------------------------------------------
-    // 7. Atmospheric Snow Particle Field (Cursor-Reactive with Velocity Inertia)
+    // 7. Atmospheric Particle Field (Desktop High-Tier Only for Mobile FPS)
     // ------------------------------------------------------------------------
-    const particleCount = isLowTier ? 16 : 80;
-    const pGeo = new THREE.BufferGeometry();
-    const pPos = new Float32Array(particleCount * 3);
-    for (let i = 0; i < particleCount; i++) {
-      pPos[i * 3] = (Math.random() - 0.5) * 14;
-      pPos[i * 3 + 1] = (Math.random() - 0.5) * 8;
-      pPos[i * 3 + 2] = (Math.random() - 0.5) * 10;
-    }
-    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
     const pMat = new THREE.PointsMaterial({
-      color: isBatMode ? 0xff4d4d : 0xdbeafe,
+      color: accentHex(),
       size: 0.024,
       transparent: true,
       opacity: 0.45
     });
-    const ashParticles = new THREE.Points(pGeo, pMat);
-    ashParticles.visible = !effectsReduced;
-    scene.add(ashParticles);
+    let ashParticles = null;
+    if (!isLowTier) {
+      const particleCount = 64;
+      const pGeo = new THREE.BufferGeometry();
+      const pPos = new Float32Array(particleCount * 3);
+      for (let i = 0; i < particleCount; i++) {
+        pPos[i * 3] = (Math.random() - 0.5) * 14;
+        pPos[i * 3 + 1] = (Math.random() - 0.5) * 8;
+        pPos[i * 3 + 2] = (Math.random() - 0.5) * 10;
+      }
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      ashParticles = new THREE.Points(pGeo, pMat);
+      ashParticles.visible = !effectsReduced;
+      scene.add(ashParticles);
+    }
 
-    // ------------------------------------------------------------------------
-    // 7B. Sub-Level 04 Obsidian Floor Grid
-    // ------------------------------------------------------------------------
-    const obsidianGrid = new THREE.GridHelper(16, isLowTier ? 14 : 28, 0xffffff, 0x334155);
-    obsidianGrid.position.y = -0.82;
-    obsidianGrid.material.color.setHex(isBatMode ? 0xff2a2a : 0x38bdf8);
-    obsidianGrid.material.transparent = true;
-    obsidianGrid.material.opacity = 0.20;
-    scene.add(obsidianGrid);
+    // Floor grid removed for a clean studio backdrop and lower GPU fill-rate
+    const obsidianGrid = null;
 
     // Cursor velocity tracking for interactive particle dynamics
     const cursorVel = { x: 0, y: 0 };
@@ -1273,45 +1673,140 @@
     let currentRpm = isBatMode ? 5400 : 1850;
     let targetRpm = isBatMode ? 5400 : 1850;
 
-    function syncRealityTheme(mode) {
-      isBatMode = mode === 'batcomputer';
+    function applyVisualState() {
+      const accent = accentHex();
+      const emissiveIntensity = isSkeletonView ? (isBatMode ? 0.35 : 0.16) : 0;
+
+      // View is independent of theme: both Apple and Bat can be solid or x-ray.
       wireframeMeshes.forEach((m) => {
-        m.wireframe = isBatMode;
+        m.wireframe = isSkeletonView;
         if ('emissive' in m && m.emissive) {
-          m.emissive = new THREE.Color(isBatMode ? 0xff2a2a : 0x000000);
-          m.emissiveIntensity = isBatMode ? 0.35 : 0;
+          m.emissive = new THREE.Color(accent);
+          m.emissiveIntensity = emissiveIntensity;
         }
       });
-      // Static studio lighting: Ice-Blue #38BDF8 top rim stays steady; Signal-Red underglow active ONLY in Batcomputer Mode
-      rimLight.color.setHex(0x38bdf8);
-      batUnderglow.intensity = isBatMode ? 2.4 : 0;
-      dieMat.emissive.setHex(isBatMode ? 0xff2a2a : 0x38bdf8);
-      keyBacklightMat.color.setHex(isBatMode ? 0xff2a2a : 0x38bdf8);
-      lidEmblemRimMat.color.setHex(isBatMode ? 0xff2a2a : 0x38bdf8);
-      lidEmblemRimMat.opacity = isBatMode ? 0.95 : 0.45;
+
+      // Bat Mode applies brushed tactical gunmetal to the outer shell so the
+      // obsidian-black Bat emblem pops cleanly; internal logic board stays dark matte.
+      const darkAccentMaterials = [
+        keycapMat, portRecessMat, rubberFootMat,
+        speakerMat, bezelPlane.material, wordmarkPlane.material
+      ];
+      const internalExcluded = [glbEmblemMat, pcbMat, darkDeckMat, fanBladeMat, copperMat, dieMat];
+      const shellMaterials = [anodizedMat];
+      wireframeMeshes.forEach((m) => {
+        if (!internalExcluded.includes(m) && !darkAccentMaterials.includes(m) && !shellMaterials.includes(m) && !glbKeycapMats.has(m)) {
+          shellMaterials.push(m);
+        }
+      });
+      glbKeycapMats.forEach((m) => {
+        restoreMaterialColor(m);
+      });
+      darkAccentMaterials.forEach((m) => {
+        if (isBatMode) paintMaterialBat(m, BAT_DECK_DARK);
+        else restoreMaterialColor(m);
+      });
+      shellMaterials.forEach((m) => {
+        if (isBatMode) {
+          paintMaterialBat(m, BAT_CHASSIS_GUNMETAL);
+          if (typeof m.roughness === 'number') m.roughness = 0.26;
+        } else {
+          restoreMaterialColor(m);
+          // Satin bead-blasted roughness in Apple mode eliminates blinding white
+          // specular glare hotspots when orbiting 360 degrees.
+          if (typeof m.roughness === 'number') m.roughness = 0.44;
+        }
+      });
+
+      traceMat.color.setHex(isBatMode ? 0xff4d4d : 0xd4af37);
+      glbScreenMat.emissive.setHex(isBatMode ? 0xff3b3b : 0xffffff);
+      screenMat.emissive.setHex(isBatMode ? 0xff3b3b : 0xffffff);
+      screenDirty = true;
+
+      // Keep the GLB's emblem plate visible ALWAYS so the Apple-shaped cutout
+      // hole never shows the keyboard underneath:
+      // - Apple Mode: glossy jet-black Apple emblem (no duplicate decal)
+      // - Bat Mode: matched to lid shell material (seamless plug) + Bat decal on top
+      if (glbEmblemNode) {
+        glbEmblemNode.visible = true;
+        const emblemMat = isBatMode ? (glbLidShellMat || anodizedMat) : glbEmblemMat;
+        glbEmblemNode.traverse((child) => {
+          if (child.isMesh) child.material = emblemMat;
+        });
+      }
+      if (lidLogoApple) {
+        lidLogoApple.userData.show = !glbLoaded && !isBatMode;
+        lidLogoApple.material.opacity = isSkeletonView ? 0.55 : 1;
+      }
+      if (lidLogoBat) {
+        lidLogoBat.userData.show = isBatMode;
+        lidLogoBat.material.opacity = 1;
+      }
+      if (batOpticalCore) {
+        batOpticalCore.userData.show = isBatMode;
+      }
+      const showProceduralLid = !glbLoaded;
+      lidEmblem.visible = showProceduralLid && !isBatMode;
+      lidLeaf.visible = showProceduralLid && !isBatMode;
+      emblemEdges.visible = showProceduralLid && !isBatMode;
+      leafEdges.visible = showProceduralLid && !isBatMode;
+      if (procBatDecal) procBatDecal.visible = showProceduralLid && isBatMode;
+
+      // Bat Mode keeps its exact dramatic studio lighting; Apple Mode uses
+      // balanced 360-degree wrap lighting so the unibody color stays uniform.
+      keyLight.intensity = isBatMode ? 1.75 : 0.85;
+      hemiLight.intensity = isBatMode ? 1.65 : 1.55;
+      neutralFill.intensity = isBatMode ? 0.95 : 0.75;
+      appleWrapFill.intensity = isBatMode ? 0 : 0.55;
+      rimLight.color.setHex(isBatMode ? 0x94a3b8 : 0x60a5fa);
+      rimLight.intensity = isBatMode ? 1.15 : 0.85;
+      batUnderglow.intensity = isBatMode ? 0.85 : 0;
+      dieMat.emissive.setHex(accent);
+      keyBacklightMat.color.setHex(accent);
+      lidEmblemRimMat.color.setHex(accent);
+      lidEmblemRimMat.opacity = isBatMode ? 0.95 : (isSkeletonView ? 0.82 : 0.45);
       if (glbEmblemMat) {
-        glbEmblemMat.color.setHex(isBatMode ? 0x1a0303 : 0x05070a);
-        glbEmblemMat.emissive.setHex(isBatMode ? 0xff2a2a : 0x000000);
-        glbEmblemMat.emissiveIntensity = isBatMode ? 1.35 : 0;
+        glbEmblemMat.color.setHex(0x05070a);
+        glbEmblemMat.emissive.setHex(0x000000);
+        glbEmblemMat.emissiveIntensity = 0;
       }
       if (shardShaderMat) {
-        shardShaderMat.uniforms.uBaseColor.value.setHex(isBatMode ? 0x220505 : 0x071524);
-        shardShaderMat.uniforms.uFresnelColor.value.setHex(isBatMode ? 0xff2a2a : 0x38bdf8);
+        shardShaderMat.uniforms.uBaseColor.value.setHex(isBatMode ? 0x220505 : 0xeef3f8);
+        shardShaderMat.uniforms.uFresnelColor.value.setHex(accent);
       }
-      if (shardEdgeMat) {
-        shardEdgeMat.color.setHex(isBatMode ? 0xff4d4d : 0x7dd3fc);
-      }
-      pMat.color.setHex(isBatMode ? 0xff4d4d : 0xdbeafe);
+      if (shardEdgeMat) shardEdgeMat.color.setHex(accent);
+      pMat.color.setHex(accent);
       pMat.opacity = 0.45;
       if (obsidianGrid && obsidianGrid.material) {
-        obsidianGrid.material.color.setHex(isBatMode ? 0xff2a2a : 0x38bdf8);
+        obsidianGrid.material.color.setHex(accent);
       }
+      caliperMaterials.forEach((m) => {
+        if (m.isLineBasicMaterial && m.userData.themeAccent && m.color) {
+          m.color.setHex(accent);
+        }
+      });
       targetRpm = (isBatMode || turbineBoostOverride) ? 5400 : 1850;
+      refreshStageLabel();
     }
 
-    if (isBatMode) syncRealityTheme('batcomputer');
+    function syncRealityTheme(mode) {
+      isBatMode = mode === 'batcomputer';
+      applyVisualState();
+    }
+
+    function syncRealityView(view) {
+      isSkeletonView = view === 'skeleton' || view === 'xray';
+      applyVisualState();
+    }
+
+    syncRealityTheme(isBatMode ? 'batcomputer' : 'apple');
+    syncRealityView(document.documentElement.getAttribute('data-view'));
+
     window.addEventListener('realityModeChange', (e) => {
       syncRealityTheme(e.detail && e.detail.mode);
+    });
+    window.addEventListener('realityViewChange', (e) => {
+      syncRealityView(e.detail && e.detail.view);
     });
 
     // ------------------------------------------------------------------------
@@ -1423,18 +1918,32 @@
       return true;
     }
 
-    const stageLabelEl = document.getElementById('teardown-stage-label');
+    stageLabelEl = document.getElementById('teardown-stage-label');
+    refreshStageLabel();
     const inspectHintEl = document.getElementById('teardown-inspect-hint');
-    const inspectHintSpanEl = inspectHintEl ? inspectHintEl.querySelector('span') : null;
+    const inspectHintFullEl = inspectHintEl ? inspectHintEl.querySelector('.teardown-inspect-hint__full') : null;
+    const inspectHintCompactEl = inspectHintEl ? inspectHintEl.querySelector('.teardown-inspect-hint__compact') : null;
     const orbitToggleBtn = document.getElementById('teardown-orbit-toggle');
     const scrubberBtns = Array.from(document.querySelectorAll('.teardown-scrubber__btn'));
     const orbitOffset = { az: 0, el: 0 };
 
-    const DEFAULT_HINT_TEXT = 'TAP COMPONENT TO INSPECT · DRAG TO ORBIT';
-    const FREE_ORBIT_HINT_TEXT = 'DRAG TO ORBIT · PINCH TO ZOOM · DOUBLE TAP RESET';
+    const setInspectHint = (full, compact) => {
+      if (inspectHintFullEl) inspectHintFullEl.textContent = full;
+      if (inspectHintCompactEl) inspectHintCompactEl.textContent = compact;
+    };
+
+    const DEFAULT_HINT_TEXT = 'TAP COMPONENT TO INSPECT · 03 EXPLODED = INSIDE · T = APPLE/BAT · DRAG = ORBIT';
+    const DEFAULT_HINT_COMPACT = 'TAP = INSPECT · 03 = INSIDE · T = MODE · DRAG = ORBIT';
+    const FREE_ORBIT_HINT_TEXT = 'DRAG TO ORBIT · CTRL/⌘+WHEEL OR +/− TO ZOOM · ESC / DOUBLE-CLICK TO EXIT · SCROLL ↓ TO CONTINUE';
+    const FREE_ORBIT_HINT_COMPACT = 'DRAG = ORBIT · +/− = ZOOM · ESC = EXIT';
+    const FREE_ORBIT_HINT_TOUCH = 'DRAG ↔ TO ORBIT · PINCH TO ZOOM · SWIPE ↑↓ TO SCROLL · DOUBLE TAP TO EXIT';
+    const FREE_ORBIT_HINT_TOUCH_COMPACT = 'DRAG = ORBIT · PINCH = ZOOM · SWIPE = SCROLL';
 
     let freeOrbitActive = false;
     let isReturningOrbit = false;
+    let touchAxisLocked = false;
+    let touchScrollIntent = false;
+    let touchScrollStart = 0;
     const userOrbit = { az: 22, el: 18, dist: baseDist() };
     const orbitTarget = { az: 22, el: 18, dist: baseDist() };
     const orbitVelocity = { az: 0, el: 0 };
@@ -1476,15 +1985,23 @@
         orbitVelocity.el = 0;
 
         freeOrbitActive = true;
+        touchAxisLocked = false;
+        touchScrollIntent = false;
         canvasEl.style.touchAction = 'none';
-        if (inspectHintSpanEl) inspectHintSpanEl.textContent = FREE_ORBIT_HINT_TEXT;
+        const isTouchHint = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        setInspectHint(
+          isTouchHint ? FREE_ORBIT_HINT_TOUCH : FREE_ORBIT_HINT_TEXT,
+          isTouchHint ? FREE_ORBIT_HINT_TOUCH_COMPACT : FREE_ORBIT_HINT_COMPACT
+        );
         if (inspectHintEl) inspectHintEl.classList.add('is-visible');
       } else {
         freeOrbitActive = false;
+        touchAxisLocked = false;
+        touchScrollIntent = false;
         canvasEl.style.touchAction = 'pan-y';
         orbitVelocity.az = 0;
         orbitVelocity.el = 0;
-        if (inspectHintSpanEl) inspectHintSpanEl.textContent = DEFAULT_HINT_TEXT;
+        setInspectHint(DEFAULT_HINT_TEXT, DEFAULT_HINT_COMPACT);
         if (inspectHintEl && !(currentScrollProgress >= 0.45 && currentScrollProgress <= 0.80 && !selectedComp)) {
           inspectHintEl.classList.remove('is-visible');
         }
@@ -1525,10 +2042,21 @@
       });
     }
 
+    function composeStageLabel(text) {
+      if (!text || !isSkeletonView || /X-RAY/i.test(text)) return text;
+      return `${text} · X-RAY`;
+    }
+
     function setStageLabel(text) {
-      if (stageLabelEl && stageLabelEl.textContent !== text) {
-        stageLabelEl.textContent = text;
+      currentStageLabelBase = text;
+      const label = composeStageLabel(text);
+      if (stageLabelEl && stageLabelEl.textContent !== label) {
+        stageLabelEl.textContent = label;
       }
+    }
+
+    function refreshStageLabel() {
+      setStageLabel(currentStageLabelBase);
     }
 
     function syncScrubber(activeIdx) {
@@ -1591,6 +2119,10 @@
         end: 'bottom bottom',
         scrub: 1.2,
         onUpdate: (self) => {
+          if (inspectHintEl) {
+            const showHint = !selectedComp;
+            inspectHintEl.classList.toggle('is-visible', showHint);
+          }
           if (stageLockedByCommand) return; // command owns the camera until a real gesture
           const p = self.progress;
           currentScrollProgress = p;
@@ -1606,10 +2138,6 @@
           } else {
             setStageLabel('04 // 1.13 CM THUNDERBOLT 4 EDGE');
             syncScrubber(3);
-          }
-          if (inspectHintEl) {
-            const showHint = p >= 0.45 && p <= 0.80 && !selectedComp;
-            inspectHintEl.classList.toggle('is-visible', showHint);
           }
           if (self.isActive) {
             wasStageActive = true;
@@ -1633,6 +2161,12 @@
               );
             }
           }
+        },
+        onLeave: () => {
+          if (inspectHintEl) inspectHintEl.classList.remove('is-visible');
+        },
+        onLeaveBack: () => {
+          if (inspectHintEl) inspectHintEl.classList.remove('is-visible');
         }
       }
     });
@@ -1737,13 +2271,13 @@
 
     const chassisHighlightEdge = new THREE.LineSegments(
       new THREE.EdgesGeometry(baseGeo),
-      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0 })
+      new THREE.LineBasicMaterial({ color: APPLE_BLUE, transparent: true, opacity: 0 })
     );
     bottomChassisGroup.add(chassisHighlightEdge);
 
     const xdrHighlightEdge = new THREE.LineSegments(
       new THREE.EdgesGeometry(new THREE.BoxGeometry(W - 0.12, 0.02, D - 0.14)),
-      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0 })
+      new THREE.LineBasicMaterial({ color: APPLE_BLUE, transparent: true, opacity: 0 })
     );
     xdrHighlightEdge.position.set(0, -0.004, D / 2 - 0.04);
     displayHingeGroup.add(xdrHighlightEdge);
@@ -1781,7 +2315,7 @@
       metricPct: 86,
       nudge: { x: 0.4, y: -0.1, dist: -0.9 },
       setHighlight: (on) => {
-        fanHighlightMat.emissive.setHex(on ? (isBatMode ? 0xff2a2a : 0x38bdf8) : 0x000000);
+        fanHighlightMat.emissive.setHex(on ? (accentHex()) : 0x000000);
         fanHighlightMat.emissiveIntensity = on ? 0.9 : 0;
       }
     });
@@ -1796,7 +2330,7 @@
       metricPct: 92,
       nudge: { x: 0, y: 0.55, dist: -0.8 },
       setHighlight: (on) => {
-        xdrHighlightEdge.material.color.setHex(isBatMode ? 0xff2a2a : 0x38bdf8);
+        xdrHighlightEdge.material.color.setHex(accentHex());
         xdrHighlightEdge.material.opacity = on ? 0.9 : 0;
       }
     });
@@ -1811,7 +2345,7 @@
       metricPct: 88,
       nudge: { x: -1.1, y: -0.35, dist: -1.2 },
       setHighlight: (on) => {
-        chassisHighlightEdge.material.color.setHex(isBatMode ? 0xff2a2a : 0x38bdf8);
+        chassisHighlightEdge.material.color.setHex(accentHex());
         chassisHighlightEdge.material.opacity = on ? 0.85 : 0;
       }
     });
@@ -1866,7 +2400,7 @@
         window.macbookBridge.pushScreenEvent(
           meta.code,
           [meta.title, ...meta.specs.split(' · '), `${meta.metricLabel}: ${meta.metricVal}`],
-          isBatMode ? '#FF2A2A' : '#38BDF8'
+          accentCss()
         );
       }
     }
@@ -1950,6 +2484,13 @@
       if (freeOrbitActive) {
         orbitVelocity.az = 0;
         orbitVelocity.el = 0;
+        if (e.pointerType === 'touch') {
+          touchAxisLocked = false;
+          touchScrollIntent = false;
+          touchScrollStart = window.M4Lenis && typeof window.M4Lenis.scrollTo === 'function'
+            ? window.M4Lenis.scroll
+            : window.scrollY;
+        }
       }
     });
 
@@ -1958,6 +2499,8 @@
       if (activePointers.size < 2) lastPinchDist = null;
       isDraggingOrbit = false;
       downPos = null;
+      touchAxisLocked = false;
+      touchScrollIntent = false;
     });
 
     canvasEl.addEventListener('dblclick', () => {
@@ -1971,6 +2514,9 @@
 
     canvasEl.addEventListener('wheel', (e) => {
       if (!freeOrbitActive) return;
+      // Plain wheel must always scroll the page so the 360 view never traps visitors.
+      // Zoom is opt-in via Ctrl/Cmd + wheel (or the + / - keys handled below).
+      if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       e.stopPropagation();
       orbitTarget.dist = clampOrbitDist(orbitTarget.dist + e.deltaY * 0.004);
@@ -2014,6 +2560,8 @@
       if (!downPos) return;
       const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
       downPos = null;
+      touchAxisLocked = false;
+      touchScrollIntent = false;
       if (dist >= 8) return; // Ignore drags/scrolls
 
       if (e.pointerType === 'touch' && freeOrbitActive) {
@@ -2071,6 +2619,23 @@
         const dy = e.clientY - lastDragY;
         lastDragX = e.clientX;
         lastDragY = e.clientY;
+        if (freeOrbitActive && e.pointerType === 'touch') {
+          const totalDx = e.clientX - downPos.x;
+          const totalDy = e.clientY - downPos.y;
+          if (!touchAxisLocked && Math.hypot(totalDx, totalDy) > 8) {
+            touchAxisLocked = true;
+            touchScrollIntent = Math.abs(totalDy) > Math.abs(totalDx);
+          }
+          if (touchScrollIntent) {
+            const target = Math.max(0, touchScrollStart - totalDy);
+            if (window.M4Lenis && typeof window.M4Lenis.scrollTo === 'function') {
+              window.M4Lenis.scrollTo(target, { immediate: true });
+            } else {
+              window.scrollTo(0, target);
+            }
+            return;
+          }
+        }
         if (freeOrbitActive) {
           const azStep = -dx * 0.42;
           const elStep = dy * 0.32;
@@ -2202,7 +2767,7 @@
         screenEvent = {
           command: command || 'EXEC',
           lines: Array.isArray(lines) ? lines.slice(0, 4) : [],
-          alertColor: alertColor || (isBatMode ? '#FF2A2A' : '#38BDF8'),
+          alertColor: alertColor || (accentCss()),
           expiresAt: performance.now() + 8000
         };
         drawXdrRadar(Math.max(animState.screenPower, 0.1), performance.now());
@@ -2211,7 +2776,7 @@
       pulseKeys: function (count) {
         if (keycapStates.length === 0) return;
         const n = Math.min(keycapStates.length, Math.max(1, Number(count) || 1));
-        const glowHex = isBatMode ? 0xff2a2a : 0x38bdf8;
+        const glowHex = accentHex();
         const expiry = performance.now() + 180;
         for (let i = 0; i < n; i++) {
           const idx = Math.floor(Math.random() * keycapStates.length);
@@ -2227,9 +2792,10 @@
           fallbackActive: !glbLoaded,
           hingeDeg: Math.round(animState.hingeDeg * 100) / 100,
           explodeFactor: Math.round(animState.explodeFactor * 1000) / 1000,
-          wireframe: isBatMode,
+          wireframe: isSkeletonView,
           turbineRpm: Math.round(currentRpm),
-          mode: isBatMode ? 'batcomputer' : 'apple'
+          mode: isBatMode ? 'batcomputer' : 'apple',
+          view: isSkeletonView ? 'skeleton' : 'solid'
         };
       }
     };
@@ -2241,6 +2807,32 @@
     }
 
     let lastAnimateMs = performance.now();
+
+    const lidDecalNormal = new THREE.Vector3();
+    const lidDecalToCam = new THREE.Vector3();
+    function updateLidDecalFacing(ex, nowMs) {
+      [lidLogoApple, lidLogoBat, batOpticalCore].forEach((decal) => {
+        if (!decal) return;
+        const isCore = decal === batOpticalCore;
+        if (!decal.userData.show || (isCore && ex <= 0.03)) {
+          decal.visible = false;
+          return;
+        }
+        let facing = true;
+        if (isSkeletonView) {
+          decal.updateMatrixWorld();
+          decal.getWorldPosition(lidDecalToCam);
+          lidDecalNormal.set(0, 0, 1).transformDirection(decal.matrixWorld);
+          lidDecalToCam.subVectors(camera.position, lidDecalToCam).normalize();
+          facing = lidDecalNormal.dot(lidDecalToCam) > -0.02;
+        }
+        decal.visible = facing;
+        if (isCore && facing) {
+          const pulse = 0.72 + 0.28 * Math.sin(nowMs * 0.006);
+          decal.material.opacity = Math.min(1, ex * 1.45) * pulse;
+        }
+      });
+    }
 
     function animate() {
       if (!isStageVisible) {
@@ -2274,14 +2866,14 @@
         }
       }
 
-      if (!isUserScrolling && animState.screenPower > 0.05 && animState.hingeDeg > 15) {
+      if (animState.screenPower > 0.05 && animState.hingeDeg > 15) {
         radarAngle += 0.035;
-        const screenStepMs = isNarrow() ? 150 : 75;
-        if (!isDraggingOrbit && (nowMs - lastScreenDrawMs) >= screenStepMs) {
+        const screenStepMs = isLowTier ? 100 : (isNarrow() ? 66 : 33);
+        if (!(isLowTier && isUserScrolling) && (nowMs - lastScreenDrawMs) >= screenStepMs) {
           drawXdrRadar(animState.screenPower, nowMs);
           lastScreenDrawMs = nowMs;
         }
-      } else if (screenDirty && !isUserScrolling) {
+      } else if (screenDirty) {
         drawXdrRadar(0, nowMs);
         lastScreenDrawMs = nowMs;
       }
@@ -2303,6 +2895,13 @@
         }
         if (glbNode19) {
           glbNode19.position.y = glbBaseChassisY - 0.68 * ex * glbLocalPerWorld;
+        }
+        // Detach Bat-emblem outward in 03 EXPLODED to reveal the glowing red optical core
+        if (lidLogoBat && lidLogoBat.userData.basePos && lidLogoBat.userData.normal) {
+          const lift = isBatMode ? ex * (lidLogoBat.userData.width || 0.5) * 0.24 : 0;
+          lidLogoBat.position
+            .copy(lidLogoBat.userData.basePos)
+            .addScaledVector(lidLogoBat.userData.normal, lift);
         }
       }
 
@@ -2391,8 +2990,10 @@
         inspectorEl.style.transform = `translate3d(${Math.round(clampedX)}px, ${Math.round(clampedY)}px, 0)`;
       }
 
-      // Force texture upload inside active render loop right before renderer.render() (never during scroll)
-      if (screenDirty && !isUserScrolling) {
+      // Upload the live XDR canvas every frame it changes, including while
+      // scrolling; delaying this made the radar/readings appear only after
+      // the user stopped moving.
+      if (screenDirty) {
         if (glbLoaded && glbXdrTexture) {
           glbXdrTexture.needsUpdate = true;
         } else if (xdrTexture) {
@@ -2400,6 +3001,11 @@
         }
         screenDirty = false;
       }
+
+      // Single-sided lid decals: hide them as soon as the camera swings behind
+      // the lid. In X-ray the shell is transparent and writes no depth, so a
+      // decal facing away would otherwise float over the internals.
+      updateLidDecalFacing(ex, nowMs);
 
       renderer.render(scene, camera);
       if (isStageVisible) {

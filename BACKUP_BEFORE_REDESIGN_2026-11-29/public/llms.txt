@@ -1,0 +1,18 @@
+# M4 After Dark — MacBook Air M4, Reissued
+> An interactive 3D concept study of Apple's 13.6-inch MacBook Air with M4, engineered in obsidian, ice grey, and signal red.
+
+## Overview
+- Project: M4 After Dark
+- Creator: Jonah George Nishant
+- Platform URL: https://after-dark-fawn.vercel.app/
+- Core Hardware: Apple M4 (10-core CPU, 10-core GPU, 16-core Neural Engine, 120 GB/s memory bandwidth, 0 dB fanless 1.13 cm unibody)
+- Concept: Batman / Arkham-inspired terminal aesthetic, live canvas atmospheric snowfall and ash ember simulation, typography in Instrument Sans and Geist Mono.
+
+## Key Technical Specifications
+- Display: 13.6-inch Liquid Retina display (2560x1664, 500 nits, True Tone)
+- Performance: 10 CPU cores (4 performance, 6 efficiency), 10 GPU cores, 16-core Neural Engine
+- Memory: 16 GB standard, up to 32 GB unified memory
+- Bandwidth: 120 GB/s unified memory bandwidth
+- Acoustics: 0 dB fanless chassis (1.13 cm thin, 1.24 kg)
+- Audio Reactive: Web Audio API integration
+- Canvas Engine: 60fps particle physics simulation for atmospheric snowfall and thermal embers

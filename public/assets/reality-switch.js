@@ -141,7 +141,116 @@
     chirpOsc.stop(now + 0.26);
   }
 
+  /**
+   * Balanced glitch / high-voltage electricity crackle on mode switch
+   */
+  function playElectricGlitchCrackle() {
+    if (!isHostAudioEnabled()) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const dur = 0.28;
+    const sampleCount = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+
+    // Sparse electrical arc impulses + light static bed
+    for (let i = 0; i < sampleCount; i++) {
+      const env = Math.pow(1 - i / sampleCount, 1.4);
+      const r = Math.random();
+      const arc = r > 0.968 ? (Math.random() * 2 - 1) * 1.15 : (Math.random() * 2 - 1) * 0.14;
+      data[i] = arc * env;
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(1600, now);
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(3400, now);
+    bp.frequency.exponentialRampToValueAtTime(1900, now + dur);
+    bp.Q.setValueAtTime(1.3, now);
+
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.0001, now);
+    noiseGain.gain.linearRampToValueAtTime(0.15, now + 0.014);
+    noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    src.connect(hp);
+    hp.connect(bp);
+    bp.connect(noiseGain);
+    noiseGain.connect(ctx.destination);
+    src.start(now);
+    src.stop(now + dur + 0.02);
+
+    // Subtle 115Hz -> 62Hz transformer hum under the crackle
+    const buzzOsc = ctx.createOscillator();
+    const buzzGain = ctx.createGain();
+    buzzOsc.type = 'sawtooth';
+    buzzOsc.frequency.setValueAtTime(115, now);
+    buzzOsc.frequency.exponentialRampToValueAtTime(62, now + 0.22);
+
+    const buzzLp = ctx.createBiquadFilter();
+    buzzLp.type = 'lowpass';
+    buzzLp.frequency.setValueAtTime(420, now);
+
+    buzzGain.gain.setValueAtTime(0.0001, now);
+    buzzGain.gain.linearRampToValueAtTime(0.055, now + 0.015);
+    buzzGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+
+    buzzOsc.connect(buzzLp);
+    buzzLp.connect(buzzGain);
+    buzzGain.connect(ctx.destination);
+    buzzOsc.start(now);
+    buzzOsc.stop(now + 0.25);
+  }
+
   let lastRoutedMode = null;
+  let lastRoutedView = null;
+
+  function normalizeMode(mode) {
+    return mode === 'batcomputer' ? 'batcomputer' : 'apple';
+  }
+
+  function normalizeView(view) {
+    return (view === 'skeleton' || view === 'xray') ? 'skeleton' : 'solid';
+  }
+
+  function applyView(view, { fromRoute = false } = {}) {
+    const normalized = normalizeView(view);
+    lastRoutedView = normalized;
+    const html = document.documentElement;
+    html.setAttribute('data-view', normalized);
+
+    const viewBtn = document.getElementById('reality-view-toggle');
+    if (viewBtn) {
+      viewBtn.setAttribute('aria-pressed', String(normalized === 'skeleton'));
+      const text = viewBtn.querySelector('.reality-view__text');
+      if (text) text.textContent = normalized === 'skeleton' ? 'X-Ray' : 'Solid';
+    }
+
+    if (!fromRoute && window.M4Router) {
+      window.M4Router.navigate(
+        { view: normalized },
+        { replace: true, emitChange: false, source: 'view' }
+      );
+    }
+
+    window.dispatchEvent(
+      new CustomEvent('realityViewChange', { detail: { view: normalized } })
+    );
+  }
+
+  function toggleView() {
+    const current = normalizeView(document.documentElement.getAttribute('data-view'));
+    applyView(current === 'skeleton' ? 'solid' : 'skeleton');
+  }
 
   function applyMode(mode, { fromRoute = false } = {}) {
     const normalized = mode === 'batcomputer' ? 'batcomputer' : 'apple';
@@ -150,7 +259,7 @@
     const toggleBtn = document.getElementById('reality-mode-toggle');
     const heroCta = document.getElementById('hero-reality-cta');
     const modesCfg = (window.M4_CONFIG && window.M4_CONFIG.modes) || {
-      apple: { accent: '#38BDF8' },
+      apple: { accent: '#0071E3' },
       batcomputer: { accent: '#FF2A2A' }
     };
     const profile = modesCfg[normalized] || modesCfg.apple;
@@ -158,7 +267,16 @@
     if (normalized === 'batcomputer') {
       html.setAttribute('data-theme', 'batcomputer');
     } else {
-      html.removeAttribute('data-theme');
+      html.setAttribute('data-theme', 'apple');
+    }
+
+    const schemeMeta = document.querySelector('meta[name="color-scheme"]');
+    if (schemeMeta) {
+      schemeMeta.setAttribute('content', normalized === 'batcomputer' ? 'dark' : 'light');
+    }
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', normalized === 'batcomputer' ? '#020305' : '#ffffff');
     }
 
     if (toggleBtn) {
@@ -172,6 +290,13 @@
           ? 'Restore Apple Mode'
           : 'Engage Batcomputer Mode';
       }
+    }
+
+    const outroTitle = document.getElementById('outro-title');
+    if (outroTitle) {
+      outroTitle.innerHTML = normalized === 'batcomputer'
+        ? 'The night is <em>yours</em>.'
+        : 'The day is <em>ours</em>.';
     }
 
     if (!fromRoute && window.M4Router) {
@@ -259,6 +384,7 @@
     const nextMode = currentIsBat ? 'apple' : 'batcomputer';
 
     playAcousticLensClick();
+    playElectricGlitchCrackle();
 
     if (nextMode === 'batcomputer') {
       playBatcomputerEngage();
@@ -278,9 +404,26 @@
     if (toggleBtn) {
       toggleBtn.addEventListener('click', toggleMode);
     }
+    const viewBtn = document.getElementById('reality-view-toggle');
+    if (viewBtn) {
+      viewBtn.addEventListener('click', toggleView);
+    }
     const heroCta = document.getElementById('hero-reality-cta');
     if (heroCta) {
       heroCta.addEventListener('click', toggleMode);
+    }
+
+    const initialView = window.M4Router
+      ? window.M4Router.route.view
+      : new URLSearchParams(window.location.search).get('view');
+    applyView(initialView, { fromRoute: true });
+
+    const outroTitle = document.getElementById('outro-title');
+    if (outroTitle) {
+      const isBat = document.documentElement.getAttribute('data-theme') === 'batcomputer';
+      outroTitle.innerHTML = isBat
+        ? 'The night is <em>yours</em>.'
+        : 'The day is <em>ours</em>.';
     }
 
     document.addEventListener('keydown', (e) => {
@@ -296,9 +439,13 @@
         return;
       }
 
-      if (e.key.toLowerCase() === 't') {
+      const key = String(e.key || '').toLowerCase();
+      if (key === 't') {
         e.preventDefault();
         toggleMode();
+      } else if (key === 'v') {
+        e.preventDefault();
+        toggleView();
       }
     });
   }
@@ -311,11 +458,20 @@
 
   window.RealitySwitch = {
     toggle: toggleMode,
-    setMode: applyMode
+    setMode: applyMode,
+    toggleView,
+    setView: applyView,
+    getState: () => ({
+      mode: normalizeMode(document.documentElement.getAttribute('data-theme')),
+      view: normalizeView(document.documentElement.getAttribute('data-view'))
+    })
   };
 
   if (window.M4Router) {
     window.M4Router.on((route) => {
+      if (route.view && route.view !== lastRoutedView) {
+        applyView(route.view, { fromRoute: true });
+      }
       if (!route.mode || route.mode === lastRoutedMode) return;
       lastRoutedMode = route.mode;
       applyMode(route.mode, { fromRoute: true });

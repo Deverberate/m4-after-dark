@@ -46,4 +46,4 @@ Allow: /
 User-agent: Meta-ExternalAgent
 Allow: /
 
-Sitemap: https://after-dark-fawn.vercel.app/sitemap.xml
+Sitemap: https://mac4.embarko.app/sitemap.xml

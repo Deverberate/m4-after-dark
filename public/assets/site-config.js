@@ -42,16 +42,16 @@
     },
 
     sections: {
-      top: 'SEC: 00 ORBIT',
-      hero: 'SEC: 01 HERO',
-      'teardown-stage': 'SEC: 01A TEARDOWN',
-      'wayne-terminal-section': 'SEC: 01B TERMINAL',
-      machine: 'SEC: 02 MACHINE',
-      silicon: 'SEC: 03 SILICON',
-      proof: 'SEC: 04 PROOF',
-      armor: 'SEC: 05 ARMOR',
-      specs: 'SEC: 06 SPECS',
-      models: 'SEC: 07 MODELS'
+      top: 'SEC|00 ORBIT',
+      hero: 'SEC|01 HERO',
+      'teardown-stage': 'SEC|01A TEARDOWN',
+      'wayne-terminal-section': 'SEC|01B TERMINAL',
+      machine: 'SEC|02 MACHINE',
+      silicon: 'SEC|03 SILICON',
+      proof: 'SEC|04 PROOF',
+      armor: 'SEC|05 ARMOR',
+      specs: 'SEC|06 SPECS',
+      models: 'SEC|07 MODELS'
     },
 
     teardownSteps: [
@@ -64,7 +64,7 @@
     components: ['m4-die', 'cad-array', 'retina-panel', 'chassis'],
 
     modes: {
-      apple: { theme: null, accent: '#38BDF8', rpm: 1850 },
+      apple: { theme: 'apple', accent: '#0071E3', rpm: 1850 },
       batcomputer: { theme: 'batcomputer', accent: '#FF2A2A', rpm: 5400 }
     },
 

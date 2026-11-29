@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="no-js">
+<html lang="en" class="no-js" data-theme="apple" data-view="solid">
 <head>
   <script>
     if ('scrollRestoration' in history) { history.scrollRestoration = 'manual'; }
@@ -9,26 +9,26 @@
     window.scrollTo(0, 0);
   </script>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#050607">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffffff">
 
   <title>M4 After Dark — MacBook Air M4 Concept Study</title>
   <meta name="description" content="Interactive 3D concept study of Apple’s MacBook Air M4—10-core CPU, 10-core GPU, 120 GB/s fanless architecture, Reality Switch, and WayneTech CLI.">
   <meta name="author" content="Jonah George Nishant — M4 After Dark">
 
-  <link rel="canonical" href="https://after-dark-fawn.vercel.app/">
+  <link rel="canonical" href="https://mac4.embarko.app/">
 
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://after-dark-fawn.vercel.app/">
+  <meta property="og:url" content="https://mac4.embarko.app/">
   <meta property="og:title" content="M4 After Dark — MacBook Air M4, Reissued">
   <meta property="og:description" content="13.6-inch MacBook Air with Apple M4, staged as the machine it feels like. Interactive 3D teardown, live host benchmark, and WayneTech CLI.">
-  <meta property="og:image" content="https://after-dark-fawn.vercel.app/assets/images/m4-closed.jpg">
+  <meta property="og:image" content="https://mac4.embarko.app/assets/images/m4-closed.jpg">
   <meta property="og:site_name" content="M4 After Dark">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="M4 After Dark — MacBook Air M4, Reissued">
   <meta name="twitter:description" content="13.6-inch MacBook Air with Apple M4, staged as the machine it feels like. Interactive 3D teardown, live host benchmark, and WayneTech CLI.">
-  <meta name="twitter:image" content="https://after-dark-fawn.vercel.app/assets/images/m4-closed.jpg">
+  <meta name="twitter:image" content="https://mac4.embarko.app/assets/images/m4-closed.jpg">
 
   <!-- Schema.org JSON-LD Structured Data for Search & AI Engines -->
   <script type="application/ld+json">
@@ -37,8 +37,8 @@
     "@type": "CreativeWork",
     "name": "M4 After Dark — MacBook Air M4, Reissued",
     "alternateName": "MacBook Air 13.6″ M4 Concept Study",
-    "url": "https://after-dark-fawn.vercel.app/",
-    "image": "https://after-dark-fawn.vercel.app/assets/images/m4-closed.jpg",
+    "url": "https://mac4.embarko.app/",
+    "image": "https://mac4.embarko.app/assets/images/m4-closed.jpg",
     "description": "An interactive 3D concept study of Apple's 13.6-inch MacBook Air with M4. 10 CPU cores, 10 GPU cores, 120GB/s unified memory bandwidth, and a fanless 1.13 cm unibody staged in obsidian, ice grey, and signal red.",
     "genre": "Digital Experience, Motion Design, Hardware Concept Study",
     "keywords": ["MacBook Air M4", "Apple M4", "Concept Study", "Arkham City", "Motion Design", "After Dark", "Three.js"],
@@ -49,22 +49,41 @@
   }
   </script>
 
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23050607'/%3E%3Cg transform='translate(0 25)'%3E%3Cpath d='M50 6C47.5 10 44 12 39 12L30 15L10 24L24 24L16 40L32 29L36 43L43 31L50 36L57 31L64 43L68 29L84 40L76 24L90 24L70 15L61 12C56 12 52.5 10 50 6Z' fill='%23e6edf1'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' fill='%23050607'/%3E%3Cg transform='translate(0 30)'%3E%3Cpath fill-rule='evenodd' d='M60 19L62.5 19L64.8 9L66.8 21.5L79.5 15.5L76.5 8L95 18.5L114 34L92 27.5L80.5 40L75.5 36.5L68.5 45L60 56L51.5 45L44.5 36.5L39.5 40L28 27.5L6 34L25 18.5L43.5 8L40.5 15.5L53.2 21.5L55.2 9L57.5 19ZM68 26.5L88.5 22L75 31.5ZM52 26.5L45 31.5L31.5 22Z' fill='%23e6edf1'/%3E%3C/g%3E%3C/svg%3E">
 
   <link rel="preload" href="assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" as="fetch" href="assets/models/macbook_air_m4.glb" crossorigin>
 
-  <link rel="stylesheet" href="assets/styles.css?v=2.8">
-  <script>document.documentElement.classList.replace('no-js', 'js');</script>
+  <link rel="stylesheet" href="assets/styles.css?v=4.2">
+  <script>
+    (function () {
+      var d = document.documentElement;
+      d.classList.replace('no-js', 'js');
+      var nav = navigator;
+      var conn = nav.connection || nav.mozConnection || nav.webkitConnection;
+      var touch = 'ontouchstart' in window || (window.matchMedia && matchMedia('(hover: none)').matches);
+      var cores = nav.hardwareConcurrency || 4;
+      var mem = nav.deviceMemory || 4;
+      var slowNet = !!(conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '')));
+      var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var narrow = window.innerWidth < 768;
+      // Weak silicon, data-saver, reduced motion or a small screen: drop the
+      // expensive compositing layers (backdrop blur, grain, CRT, snowfall).
+      var low = cores <= 4 || mem <= 4 || slowNet || reduced;
+      d.dataset.perf = low ? 'low' : 'high';
+      d.dataset.tier = narrow ? 'mobile' : 'desktop';
+      if (touch) d.dataset.touch = 'true';
+    })();
+  </script>
 </head>
 <body>
   <div id="cryo-intro" class="cryo-intro" aria-hidden="true">
     <div class="cryo-intro__shutter cryo-intro__shutter--top"></div>
     <div class="cryo-intro__shutter cryo-intro__shutter--bottom"></div>
     <div class="cryo-intro__core">
-      <svg class="cryo-intro__bat" viewBox="0 0 100 50" focusable="false"><path d="M50 6C47.5 10 44 12 39 12L30 15L10 24L24 24L16 40L32 29L36 43L43 31L50 36L57 31L64 43L68 29L84 40L76 24L90 24L70 15L61 12C56 12 52.5 10 50 6Z"/></svg>
+      <svg class="cryo-intro__bat" viewBox="0 0 120 60" focusable="false"><path fill-rule="evenodd" d="M60 19L62.5 19L64.8 9L66.8 21.5L79.5 15.5L76.5 8L95 18.5L114 34L92 27.5L80.5 40L75.5 36.5L68.5 45L60 56L51.5 45L44.5 36.5L39.5 40L28 27.5L6 34L25 18.5L43.5 8L40.5 15.5L53.2 21.5L55.2 9L57.5 19ZM68 26.5L88.5 22L75 31.5ZM52 26.5L45 31.5L31.5 22Z"/></svg>
       <p class="cryo-intro__tag">WAYNE APPLIED SCIENCES // VAULT UNSEAL</p>
       <p class="cryo-intro__pct" id="cryo-intro-pct">00%</p>
       <div class="cryo-intro__bar"><span id="cryo-intro-fill"></span></div>
@@ -85,11 +104,11 @@
       </div>
       <div class="classified-note__tag">
         <span class="classified-note__indicator" aria-hidden="true"></span>
-        <span class="classified-note__label">NOTE // FAIR USE</span>
+        <span class="classified-note__label">ⓘ FAIR USE</span>
       </div>
       <button class="classified-note__tour-btn" id="hero-tour-trigger" type="button" aria-expanded="false" aria-controls="guided-tour-callout">
         <span class="btn--tour-cta__pulse" id="hero-tour-pulse" aria-hidden="true"></span>
-        <span class="classified-note__tour-text">30-SEC TOUR</span>
+        <span class="classified-note__tour-text">▶ 30s</span>
       </button>
       <div class="classified-note__controls">
         <button class="classified-note__btn classified-note__btn--toggle" id="classified-note-toggle" type="button" aria-expanded="false" aria-controls="classified-note-body" aria-label="Expand disclaimer details">
@@ -102,10 +121,26 @@
     </div>
     <div class="classified-note__content" id="classified-note-body" hidden>
       <div class="classified-note__badge">INDEPENDENT CONCEPT STUDY</div>
-      <p class="classified-note__text">
-        <strong>NON-COMMERCIAL STUDENT SHOWCASE</strong><br>
-        This website is an independent engineering and design portfolio study built for the Embarko Student Challenge 2026. This project is <strong>not affiliated with, endorsed by, or sponsored by Apple Inc., DC Comics, or Warner Bros. Discovery</strong>. <em>Apple, MacBook, and M4</em> are trademarks of Apple Inc. <em>Batman, Wayne Enterprises, and Batcomputer</em> are trademarks of DC Comics / Warner Bros. Discovery.
-      </p>
+      <dl class="classified-note__facts">
+        <div class="classified-note__fact">
+          <dt>WHAT THIS IS</dt>
+          <dd>A student concept study built for the Embarko Student Challenge 2026.</dd>
+        </div>
+        <div class="classified-note__fact">
+          <dt>NOT AFFILIATED</dt>
+          <dd>Not endorsed by Apple, DC Comics, or Warner Bros. Discovery.</dd>
+        </div>
+        <div class="classified-note__fact">
+          <dt>TRADEMARKS</dt>
+          <dd>Apple, MacBook, M4, Batman, Wayne Enterprises and Batcomputer belong to their owners.</dd>
+        </div>
+      </dl>
+      <details class="classified-note__legal">
+        <summary>Full legal text</summary>
+        <p class="classified-note__text">
+          This website is an independent engineering and design portfolio study built for the Embarko Student Challenge 2026. This project is <strong>not affiliated with, endorsed by, or sponsored by Apple Inc., DC Comics, or Warner Bros. Discovery</strong>. <em>Apple, MacBook, and M4</em> are trademarks of Apple Inc. <em>Batman, Wayne Enterprises, and Batcomputer</em> are trademarks of DC Comics / Warner Bros. Discovery.
+        </p>
+      </details>
     </div>
   </aside>
 
@@ -115,8 +150,8 @@
 
   <!-- Inline icon + mark sprite -->
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-    <symbol id="bat-mark" viewBox="0 0 100 50">
-      <path d="M50 6C47.5 10 44 12 39 12L30 15L10 24L24 24L16 40L32 29L36 43L43 31L50 36L57 31L64 43L68 29L84 40L76 24L90 24L70 15L61 12C56 12 52.5 10 50 6Z"/>
+    <symbol id="bat-mark" viewBox="0 0 120 60">
+      <path fill-rule="evenodd" d="M60 19L62.5 19L64.8 9L66.8 21.5L79.5 15.5L76.5 8L95 18.5L114 34L92 27.5L80.5 40L75.5 36.5L68.5 45L60 56L51.5 45L44.5 36.5L39.5 40L28 27.5L6 34L25 18.5L43.5 8L40.5 15.5L53.2 21.5L55.2 9L57.5 19ZM68 26.5L88.5 22L75 31.5ZM52 26.5L45 31.5L31.5 22Z"/>
     </symbol>
     <symbol id="i-arrow" viewBox="0 0 16 16">
       <path d="M3 13 13 3M5 3h8v8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/>
@@ -159,6 +194,7 @@
           <li><a class="nav__link" href="#proof">Proof</a></li>
           <li><a class="nav__link" href="#armor">Armor</a></li>
           <li><a class="nav__link" href="#specs">Specs</a></li>
+          <li><a class="nav__link nav__link--utility" href="#soundstage" data-open-soundtrack>Soundstage</a></li>
         </ul>
         <p class="nav__foot" aria-hidden="true">
           <span>Concept study / 2026</span>
@@ -173,7 +209,7 @@
         </p>
         <p class="clock">
           <span class="clock__city">Gotham</span>
-          <time data-clock datetime="2026-11-07T00:00:00-05:00">--:--</time>
+          <time data-clock datetime="2026-11-07T00:00:00-05:00">--:--:--</time>
         </p>
         <button
           id="hud-cli-trigger"
@@ -215,10 +251,15 @@
           title="Toggle Fair Use Disclaimer Note"
         >
           <span class="header__note-dot" aria-hidden="true"></span>
-          <span class="header__note-label">NOTE</span>
+          <span class="header__note-label">ⓘ</span>
         </button>
-        <button class="btn btn--ghost header__audio" id="audio-toggle" data-audio-toggle type="button" aria-pressed="false" aria-label="Audio off, unmute tactical sound">
-          <span class="hud-audio-btn__label">Audio: Off</span>
+        <button class="btn btn--ghost header__audio" id="audio-toggle" data-audio-toggle type="button" aria-pressed="false" aria-label="Audio: Off, unmute tactical sound">
+          <svg class="hud-audio-btn__icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path class="hud-audio-btn__speaker" d="M2.5 6h2.2L8 3.2v9.6L4.7 10H2.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+            <path class="hud-audio-btn__wave" d="M10.4 5.8a3.2 3.2 0 0 1 0 4.4M12.4 4.2a5.4 5.4 0 0 1 0 7.6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+            <path class="hud-audio-btn__slash" d="M10.2 6 14 10M14 6l-3.8 4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+          <span class="hud-audio-btn__label sr-only">Audio: Off</span>
         </button>
         <button class="menu-toggle" type="button" id="menu-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
           <span class="menu-toggle__bars" aria-hidden="true"><span></span><span></span></span>
@@ -270,7 +311,7 @@
 
       <div class="hero__glow" aria-hidden="true"></div>
       <div class="hero__signal" aria-hidden="true">
-        <svg viewBox="0 0 100 50" focusable="false"><use href="#bat-mark"/></svg>
+        <svg viewBox="0 0 120 60" focusable="false"><use href="#bat-mark"/></svg>
       </div>
 
       <div class="wrap hero__inner">
@@ -278,10 +319,10 @@
           <!-- Mission Status Header -->
           <div class="arkham-mission-header">
             <span class="arkham-badge"><span class="arkham-badge__dot" aria-hidden="true"></span>PROTOCOL 10 // ACTIVE TRANSMISSION</span>
-            <span class="arkham-coord">GOTHAM SEC // 01</span>
+            <span class="arkham-coord">GOTHAM SEC|01</span>
           </div>
 
-          <p class="label reveal"><span class="label__no">01</span> Wayne Applied Sciences — File M4 Air</p>
+          <p class="label reveal"><span class="label__no">SEC|01</span> Wayne Applied Sciences — File M4 Air</p>
           <p class="hero__kicker reveal">MacBook Air 13.6&#8209;inch <span aria-hidden="true">/</span> Apple M4 <span aria-hidden="true">/</span> Sub&#8209;Level 04</p>
 
           <h1 class="hero__title arkham-title" id="hero-title">
@@ -290,6 +331,16 @@
           </h1>
 
           <p class="hero__lede reveal">Interactive 3D teardown of the MacBook Air M4 + a live benchmark of your own device. <strong>Scroll to explode it — press T for Batcomputer mode.</strong></p>
+
+          <div class="hero-hook reveal" aria-label="What you will see">
+            <span class="hero-hook__kicker">THE SHORT VERSION</span>
+            <p>Three reveals in one scroll: <strong>flip the reality</strong>, <strong>tear down the machine</strong>, <strong>open the terminal</strong>. Stay for all three.</p>
+            <ol class="hero-hook__steps">
+              <li><span>01</span> MODE SWITCH</li>
+              <li><span>02</span> TEARDOWN</li>
+              <li><span>03</span> CLI</li>
+            </ol>
+          </div>
 
           <!-- Primary Above-the-Fold CTA -->
           <div class="hero__actions arkham-actions">
@@ -318,42 +369,42 @@
                 <a class="arkham-menu__item is-active" href="#machine" data-menu-idx="0">
                   <span class="arkham-menu__no">01</span>
                   <span class="arkham-menu__label">CONTINUE STORY <span class="arkham-menu__sub">/ The Machine</span></span>
-                  <span class="arkham-menu__tag">SEC:02</span>
+                  <span class="arkham-menu__tag">SEC|02</span>
                 </a>
               </li>
               <li>
                 <a class="arkham-menu__item" href="#silicon" data-menu-idx="1">
                   <span class="arkham-menu__no">02</span>
                   <span class="arkham-menu__label">SILICON ARCHITECTURE <span class="arkham-menu__sub">/ M4 3nm Die</span></span>
-                  <span class="arkham-menu__tag">SEC:03</span>
+                  <span class="arkham-menu__tag">SEC|03</span>
                 </a>
               </li>
               <li>
                 <a class="arkham-menu__item" href="#proof" data-menu-idx="2">
                   <span class="arkham-menu__no">03</span>
                   <span class="arkham-menu__label">BENCHMARK PROTOCOLS <span class="arkham-menu__sub">/ 10-Core Ray Trace</span></span>
-                  <span class="arkham-menu__tag">SEC:04</span>
+                  <span class="arkham-menu__tag">SEC|04</span>
                 </a>
               </li>
               <li>
                 <a class="arkham-menu__item" href="#armor" data-menu-idx="3">
                   <span class="arkham-menu__no">04</span>
                   <span class="arkham-menu__label">TACTICAL ARMOR <span class="arkham-menu__sub">/ 1.13 cm Fanless Unibody</span></span>
-                  <span class="arkham-menu__tag">SEC:05</span>
+                  <span class="arkham-menu__tag">SEC|05</span>
                 </a>
               </li>
               <li>
                 <a class="arkham-menu__item" href="#specs" data-menu-idx="4">
                   <span class="arkham-menu__no">05</span>
                   <span class="arkham-menu__label">HARDWARE SPECIFICATIONS <span class="arkham-menu__sub">/ Full Data Sheet</span></span>
-                  <span class="arkham-menu__tag">SEC:06</span>
+                  <span class="arkham-menu__tag">SEC|06</span>
                 </a>
               </li>
               <li>
                 <a class="arkham-menu__item" href="#models" data-menu-idx="5">
                   <span class="arkham-menu__no">06</span>
                   <span class="arkham-menu__label">OPERATING PROFILES <span class="arkham-menu__sub">/ 3 Tactical Modes</span></span>
-                  <span class="arkham-menu__tag">SEC:07</span>
+                  <span class="arkham-menu__tag">SEC|07</span>
                 </a>
               </li>
             </ul>
@@ -524,7 +575,8 @@
         </div>
 
         <div id="teardown-inspect-hint" class="teardown-inspect-hint" aria-hidden="true">
-          <span>TAP COMPONENT TO INSPECT · DRAG TO ORBIT</span>
+          <span class="teardown-inspect-hint__full">TAP COMPONENT TO INSPECT · 03 EXPLODED = INSIDE · T = APPLE/BAT · DRAG = ORBIT</span>
+          <span class="teardown-inspect-hint__compact">TAP = INSPECT · 03 = INSIDE · T = MODE · DRAG = ORBIT</span>
         </div>
 
         <div class="teardown-hud">
@@ -533,7 +585,20 @@
               <span class="wayne-status" style="width:6px;height:6px;border-radius:999px;background:var(--rs-accent);display:inline-block;"></span>
               <span id="teardown-stage-label">01 // STEALTH REST — SPACE BLACK</span>
             </span>
-            <button id="teardown-orbit-toggle" class="teardown-orbit-btn" type="button" aria-pressed="false" aria-label="360° Orbit — Toggle free 360 degree orbit">360° ORBIT</button>
+            <div class="teardown-hud__actions">
+              <button id="teardown-orbit-toggle" class="teardown-orbit-btn" type="button" aria-pressed="false" aria-label="360° Orbit — Toggle free 360 degree orbit">360° ORBIT</button>
+              <button
+                id="reality-view-toggle"
+                class="teardown-view-btn"
+                type="button"
+                aria-pressed="false"
+                title="Toggle solid / X-ray view [V]"
+              >
+                <span class="teardown-view-btn__dot" aria-hidden="true"></span>
+                <span class="reality-view__text">Solid</span>
+                <kbd class="teardown-view-btn__kbd" aria-hidden="true">V</kbd>
+              </button>
+            </div>
           </div>
           <div class="teardown-scrubber" role="group" aria-label="Jump to 3D teardown stage">
             <button class="teardown-scrubber__btn is-active" type="button" data-stage-idx="0" data-stage-progress="0.06" aria-pressed="true">01 SHELL</button>
@@ -551,7 +616,7 @@
     <section id="wayne-terminal-section" class="wayne-terminal-section" aria-label="WayneTech Command-Line Terminal">
       <div class="wrap">
         <div class="section__head reveal">
-          <p class="label"><span class="label__no">01.8</span> Wayne Applied Sciences CLI <span class="arkham-sec-tag">SYS // TERMINAL</span></p>
+          <p class="label"><span class="label__no">SEC|01B</span> Wayne Applied Sciences CLI <span class="arkham-sec-tag">SYS // TERMINAL</span></p>
           <h2 class="h2">Interrogate the <em>host</em>.</h2>
           <p class="section__note">Lucius Fox’s diagnostic shell vs. your host telemetry. Press <strong>Cmd+K</strong> anywhere.</p>
         </div>
@@ -588,7 +653,7 @@
     <section class="section machine" id="machine" aria-labelledby="machine-title">
       <div class="wrap">
         <div class="section__head reveal">
-          <p class="label"><span class="label__no">02</span> The Machine <span class="arkham-sec-tag">SEC // 02</span></p>
+          <p class="label"><span class="label__no">SEC|02</span> The Machine</p>
           <h2 class="h2" id="machine-title">Built for <em>zero decibels</em>.</h2>
           <p class="section__note">13.6&#8209;inch MacBook Air M4: 0&nbsp;dB stealth by day, Sub&#8209;Level 04 workstation after dark.</p>
         </div>
@@ -693,7 +758,7 @@
     <section class="section silicon" id="silicon" aria-labelledby="silicon-title">
       <div class="wrap">
         <div class="section__head reveal">
-          <p class="label"><span class="label__no">03</span> Silicon <span class="arkham-sec-tag">SEC // 03</span></p>
+          <p class="label"><span class="label__no">SEC|03</span> Silicon</p>
           <h2 class="h2" id="silicon-title">One chip. Three <em>clearances</em>.</h2>
           <p class="section__note">One fanless M4 Air. Three clearances: The Scout, The Operative, and The Batcomputer.</p>
         </div>
@@ -774,7 +839,7 @@
           </div>
 
           <aside class="bandwidth reveal" aria-labelledby="bandwidth-title">
-            <p class="label"><span class="label__no">03.1</span> Utilization</p>
+            <p class="label"><span class="label__no">SEC|03.1</span> Utilization</p>
             <h3 class="bandwidth__title" id="bandwidth-title">The width of the pipe.</h3>
             <p class="bandwidth__copy">120&nbsp;GB/s unified bus shared by CPU, GPU, and Neural Engine.</p>
 
@@ -841,7 +906,7 @@
         <div class="die reveal">
           <div class="die__head">
             <div>
-              <p class="label"><span class="label__no">03.2</span> Die study</p>
+              <p class="label"><span class="label__no">SEC|03.2</span> Die study</p>
               <h3 class="die__title">A map of the dark.</h3>
               <p class="die__copy">Apple M4 3nm layout: 10C CPU, 10C GPU, 16C Neural Engine, and 120&nbsp;GB/s unified bus.</p>
             </div>
@@ -877,7 +942,7 @@
     <section class="section proof" id="proof" aria-labelledby="proof-title">
       <div class="wrap">
         <div class="section__head reveal">
-          <p class="label"><span class="label__no">04</span> Proof <span class="arkham-sec-tag">SEC // 04</span></p>
+          <p class="label"><span class="label__no">SEC|04</span> Proof</p>
           <h2 class="h2" id="proof-title">Faster in the <em>dark</em>.</h2>
           <p class="section__note">Up to 2.0&times; overall throughput, 3&times;+ Neural Engine, and 0&nbsp;dB acoustics vs. M1 Air.</p>
         </div>
@@ -997,7 +1062,7 @@
     <section class="section armor" id="armor" aria-labelledby="armor-title">
       <div class="wrap">
         <div class="section__head reveal">
-          <p class="label"><span class="label__no">05</span> Armor <span class="arkham-sec-tag">SEC // 05</span></p>
+          <p class="label"><span class="label__no">SEC|05</span> Armor</p>
           <h2 class="h2" id="armor-title">1.24&nbsp;kg of <em>quiet</em>.</h2>
           <p class="section__note">1.13&nbsp;cm Midnight anodized unibody—tuned to kill glare under Gotham searchlights.</p>
         </div>
@@ -1135,7 +1200,7 @@
       <div class="wrap">
         <div class="section__head specs__head reveal">
           <div>
-            <p class="label"><span class="label__no">06</span> Spec sheet <span class="arkham-sec-tag">SEC // 06</span></p>
+            <p class="label"><span class="label__no">SEC|06</span> Spec sheet</p>
             <h2 class="h2" id="specs-title">Everything, <em>on record</em>.</h2>
             <p class="section__note">Declassified 13.6&#8209;inch MacBook Air M4 hardware ledger (March 2025).</p>
           </div>
@@ -1215,7 +1280,7 @@
           <div class="faq-list">
             <details class="faq-item">
               <summary class="faq-item__q">Why a concept study on the MacBook Air rather than a MacBook Pro or other laptops?</summary>
-              <p class="faq-item__a">Because the MacBook Air M4 represents the ultimate contradiction: a silent, 1.13&nbsp;cm fanless chassis operating at 0&nbsp;dB that effortlessly drives high-performance WebGL 3D teardowns, dual 6K displays, and 10&#8209;core hardware ray tracing. Where MacBook Pros and other gaming laptops rely on aggressive cooling fans and bulky enclosures, the Air proves that extreme silent efficiency can feel like a covert military-grade machine after dark.</p>
+              <p class="faq-item__a">I use a MacBook Air M4 myself, and I wanted to build the teardown I wished existed for my own laptop. It started as a way to learn Three.js, WebGL, and interaction design on the machine I actually use. The Batman layer is just the story wrapper — the hardware, the model, and the live benchmark are the real subject.</p>
             </details>
             <details class="faq-item">
               <summary class="faq-item__q">How does the Reality Switch [T] work?</summary>
@@ -1242,7 +1307,7 @@
     <section class="section models" id="models" aria-labelledby="models-title">
       <div class="wrap">
         <div class="section__head reveal">
-          <p class="label"><span class="label__no">07</span> Operating profiles <span class="arkham-sec-tag">SEC // 07</span></p>
+          <p class="label"><span class="label__no">SEC|07</span> Operating profiles</p>
           <h2 class="h2" id="models-title">Three <em>clearances</em>.</h2>
           <p class="section__note">Same 13.6&#8209;inch M4 Air hardware. Select a profile to sync the HUD and 3D display.</p>
         </div>
@@ -1330,7 +1395,7 @@
         <div class="outro reveal">
           <svg class="outro__bat" aria-hidden="true" focusable="false"><use href="#bat-mark"/></svg>
           <p class="outro__kicker">End of file / M4 Air</p>
-          <p class="outro__title">The night is <em>yours</em>.</p>
+          <p class="outro__title" id="outro-title">The day is <em>ours</em>.</p>
           <div class="outro__actions">
             <a class="btn btn--solid" href="#teardown-stage">
               <span>Inspect 3D Teardown</span>
@@ -1350,11 +1415,11 @@
     <!-- Collapsed Status Bar Trigger -->
     <button class="hud-tray__toggle" id="telemetry-toggle" type="button" aria-expanded="false" aria-controls="telemetry-panel">
       <span class="hud-tray__pulse" aria-hidden="true"></span>
-      <span class="hud-tray__sec" id="telemetry-sec">SEC: 01 HERO</span>
+      <span class="hud-tray__sec" id="telemetry-sec">SEC|01 HERO</span>
       <span class="hud-tray__sep" aria-hidden="true">/</span>
       <span class="hud-tray__scroll" id="telemetry-scroll">00%</span>
       <span class="hud-tray__sep" aria-hidden="true">/</span>
-      <span class="hud-tray__time" id="telemetry-time">Gotham 00:00</span>
+      <span class="hud-tray__time" id="telemetry-time">Gotham 00:00:00</span>
       <span class="hud-tray__sep" aria-hidden="true">/</span>
       <span class="hud-tray__audio" id="telemetry-audio-ind">Audio: Off</span>
       <span class="hud-tray__chevron" aria-hidden="true">▲</span>
@@ -1362,7 +1427,7 @@
     </button>
 
     <!-- Expanded Diagnostic Panel -->
-    <div class="hud-panel hud-tray__panel hud-diagnostic" id="telemetry-panel" hidden>
+    <div class="hud-panel hud-tray__panel hud-diagnostic" id="telemetry-panel" data-lenis-prevent hidden>
       <div class="hud-panel__header">
         <div class="hud-panel__title">
           <span class="hud-panel__bat" aria-hidden="true">❖</span>
@@ -1430,7 +1495,7 @@
         <!-- Tactical Audio Toggle -->
         <div class="hud-metric hud-metric--audio">
           <span class="hud-subhead">Tactical Audio Synth</span>
-          <button class="hud-audio-btn" id="audio-toggle-hud" data-audio-toggle type="button" aria-pressed="false" aria-label="Audio off, unmute tactical sound">
+          <button class="hud-audio-btn" id="audio-toggle-hud" data-audio-toggle type="button" aria-pressed="false" aria-label="Audio: Off, unmute tactical sound">
             <span class="hud-audio-btn__dot" aria-hidden="true"></span>
             <span class="hud-audio-btn__label">Audio: Off</span>
           </button>
@@ -1636,11 +1701,11 @@
           <span class="motion-toggle__dot" aria-hidden="true"></span>
           <span class="motion-toggle__label">Motion On</span>
         </button>
-        <button class="motion-toggle footer__audio" data-audio-toggle type="button" aria-pressed="false" aria-label="Audio off, unmute tactical sound">
+        <button class="motion-toggle footer__audio" data-audio-toggle type="button" aria-pressed="false" aria-label="Audio: Off, unmute tactical sound">
           <span class="motion-toggle__dot" aria-hidden="true"></span>
           <span class="hud-audio-btn__label">Audio: Off</span>
         </button>
-        <a class="footer__top-link" href="#top">Back to Top <span aria-hidden="true">↑</span></a>
+        <a class="footer__top-link" href="#top" data-scroll-top>Back to Top <span aria-hidden="true">↑</span></a>
       </div>
     </div>
   </footer>
@@ -1673,10 +1738,11 @@
   </div>
 
   <script src="assets/site-config.js" defer></script>
-  <script src="assets/router.js" defer></script>
-  <script src="assets/main.js?v=2.8" defer></script>
-  <script src="assets/reality-switch.js" defer></script>
-  <script src="assets/terminal.js" defer></script>
+  <script src="assets/router.js?v=4.3" defer></script>
+  <script src="assets/main.js?v=4.2" defer></script>
+  <script src="assets/reality-switch.js?v=4.2" defer></script>
+  <script src="assets/terminal.js?v=4.2" defer></script>
+  <script src="assets/layout.js" defer></script>
   <script src="assets/debug-hud.js" defer></script>
   <script>
     (function () {
@@ -1702,7 +1768,7 @@
           'assets/vendor/three.min.js',
           'assets/vendor/GLTFLoader.js',
           'assets/vendor/DRACOLoader.js',
-          'assets/macbook-3d.js'
+          'assets/macbook-3d.js?v=4.9'
         ], 0);
       }
       function forceBootForDeepLink() {

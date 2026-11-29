@@ -14,7 +14,6 @@ function minifyCss(css) {
     .replace(/\s+/g, ' ')
     .replace(/\s*([{}:;,>~])\s*/g, '$1')
     .replace(/;}/g, '}')
-    .replace(/calc\(([^)]+)\)/g, (_, expr) => `calc(${expr.replace(/([+-])/g, ' $1 ').replace(/\s+/g, ' ').trim()})`)
     .trim();
 }
 

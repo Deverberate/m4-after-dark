@@ -441,8 +441,8 @@
       const indicators = document.querySelectorAll('#telemetry-audio-ind, #telemetry-audio-status');
       const labelText = this.enabled ? 'Audio: On' : 'Audio: Off';
       const ariaLabel = this.enabled
-        ? 'Audio on, mute tactical sound'
-        : 'Audio off, unmute tactical sound';
+        ? 'Audio: On, mute tactical sound'
+        : 'Audio: Off, unmute tactical sound';
 
       toggles.forEach((btn) => {
         btn.setAttribute('aria-pressed', String(this.enabled));
@@ -478,12 +478,16 @@
   const clocks = document.querySelectorAll('[data-clock]');
 
   if (clocks.length) {
+    // Reads the visitor's own clock so "Gotham" time matches the device, and
+    // re-aligns to every second boundary instead of drifting on setInterval.
     const formatter = new Intl.DateTimeFormat('en-US', {
       hour: '2-digit',
       minute: '2-digit',
+      second: '2-digit',
       hour12: false,
-      timeZone: 'America/New_York',
     });
+
+    let clockTimer = 0;
 
     const tick = () => {
       const now = new Date();
@@ -494,8 +498,20 @@
       });
     };
 
-    tick();
-    window.setInterval(tick, 30000);
+    const schedule = () => {
+      window.clearTimeout(clockTimer);
+      tick();
+      clockTimer = window.setTimeout(schedule, 1000 - (Date.now() % 1000) + 24);
+    };
+
+    schedule();
+
+    const resync = () => {
+      if (!document.hidden) schedule();
+    };
+    document.addEventListener('visibilitychange', resync);
+    window.addEventListener('focus', resync);
+    window.addEventListener('pageshow', resync);
   }
 
   /* ----------------------------------------------------------------------
@@ -1059,9 +1075,9 @@
       ctx.fillRect(0, 0, width, height);
 
       const isBatTheme = root.getAttribute('data-theme') === 'batcomputer';
-      const accentRgb = isBatTheme ? '255, 42, 42' : '56, 189, 248';
-      const accentBrightRgb = isBatTheme ? '255, 90, 77' : '125, 211, 252';
-      const accentHex = isBatTheme ? '#ff2a2a' : '#38bdf8';
+      const accentRgb = isBatTheme ? '255, 42, 42' : '0, 113, 227';
+      const accentBrightRgb = isBatTheme ? '255, 90, 77' : '64, 156, 255';
+      const accentHex = isBatTheme ? '#ff2a2a' : '#0071e3';
 
       const redGlow = ctx.createRadialGradient(
         width * 0.74,
@@ -1611,6 +1627,14 @@
   if (hudClose) {
     hudClose.addEventListener('click', () => setHudOpen(false));
   }
+  if (hudPanel) {
+    hudPanel.addEventListener('wheel', (e) => {
+      e.stopPropagation();
+    }, { passive: true });
+    hudPanel.addEventListener('touchmove', (e) => {
+      e.stopPropagation();
+    }, { passive: true });
+  }
 
   document.querySelectorAll('#audio-toggle, [data-audio-toggle], .hud-audio-btn').forEach((btn) => {
     btn.addEventListener('click', (e) => {
@@ -1628,16 +1652,16 @@
   // Update Telemetry on scroll
   const sections = Array.from(document.querySelectorAll('section[id], header[id]'));
   const sectionLabels = (window.M4_CONFIG && window.M4_CONFIG.sections) || {
-    top: 'SEC: 00 ORBIT',
-    hero: 'SEC: 01 HERO',
-    'teardown-stage': 'SEC: 01A TEARDOWN',
-    'wayne-terminal-section': 'SEC: 01B TERMINAL',
-    machine: 'SEC: 02 MACHINE',
-    silicon: 'SEC: 03 SILICON',
-    proof: 'SEC: 04 PROOF',
-    armor: 'SEC: 05 ARMOR',
-    specs: 'SEC: 06 SPECS',
-    models: 'SEC: 07 MODELS',
+    top: 'SEC|00 ORBIT',
+    hero: 'SEC|01 HERO',
+    'teardown-stage': 'SEC|01A TEARDOWN',
+    'wayne-terminal-section': 'SEC|01B TERMINAL',
+    machine: 'SEC|02 MACHINE',
+    silicon: 'SEC|03 SILICON',
+    proof: 'SEC|04 PROOF',
+    armor: 'SEC|05 ARMOR',
+    specs: 'SEC|06 SPECS',
+    models: 'SEC|07 MODELS',
   };
 
   let activeSectionId = 'hero';
@@ -1649,7 +1673,7 @@
           if (entry.isIntersecting && entry.target.id) {
             activeSectionId = entry.target.id;
             if (hudSec) {
-              hudSec.textContent = sectionLabels[activeSectionId] || `SEC: ${activeSectionId.toUpperCase()}`;
+              hudSec.textContent = sectionLabels[activeSectionId] || `SEC|${activeSectionId.toUpperCase()}`;
             }
           }
         });
@@ -1787,14 +1811,14 @@
       const formatter = new Intl.DateTimeFormat('en-US', {
         hour: '2-digit',
         minute: '2-digit',
+        second: '2-digit',
         hour12: false,
-        timeZone: 'America/New_York',
       });
       hudTime.textContent = `Gotham ${formatter.format(now)}`;
     }
   };
   updateHudClock();
-  window.setInterval(updateHudClock, 30000);
+  window.setInterval(updateHudClock, 1000);
 
   // Sync scroll depth in HUD (throttled via RAF with cached scroll height)
   let hudScrollTicking = false;
@@ -1837,7 +1861,7 @@
       const cw = cpuCanvas.width;
       const ch = cpuCanvas.height;
       cpuCtx.clearRect(0, 0, cw, ch);
-      cpuCtx.strokeStyle = root.getAttribute('data-theme') === 'batcomputer' ? '#FF2A2A' : '#38BDF8';
+      cpuCtx.strokeStyle = root.getAttribute('data-theme') === 'batcomputer' ? '#FF2A2A' : '#0071E3';
       cpuCtx.lineWidth = 1.5;
       cpuCtx.beginPath();
       for (let x = 0; x < cw; x += 4) {
@@ -2754,8 +2778,8 @@
       const volMult = isAmbienceMuted ? 0 : ambienceVolume;
       const isMotionActive = motionEnabled && !prefersReducedMotion();
       const isBatTheme = root.getAttribute('data-theme') === 'batcomputer';
-      const peakHex = isBatTheme ? '#FF2A2A' : '#38BDF8';
-      const waveActiveColor = isBatTheme ? 'rgba(255, 42, 42, 0.55)' : 'rgba(56, 189, 248, 0.55)';
+      const peakHex = isBatTheme ? '#FF2A2A' : '#0071E3';
+      const waveActiveColor = isBatTheme ? 'rgba(255, 42, 42, 0.55)' : 'rgba(0, 113, 227, 0.55)';
 
       for (let i = 0; i < NUM_BARS; i++) {
         let targetEnergy = 0;
@@ -2784,9 +2808,16 @@
         const by = baselineY - bh;
 
         const grad = vCtx.createLinearGradient(0, baselineY, 0, by);
-        grad.addColorStop(0, 'rgba(230, 237, 241, 0.18)');
-        grad.addColorStop(0.6, 'rgba(230, 237, 241, 0.65)');
-        grad.addColorStop(1, '#ffffff');
+        if (isBatTheme) {
+          grad.addColorStop(0, 'rgba(255, 235, 235, 0.22)');
+          grad.addColorStop(0.6, 'rgba(255, 245, 245, 0.72)');
+          grad.addColorStop(1, '#ffffff');
+        } else {
+          // Apple mode: the spectrum card is white, so the bars read black.
+          grad.addColorStop(0, 'rgba(13, 15, 18, 0.28)');
+          grad.addColorStop(0.6, 'rgba(13, 15, 18, 0.82)');
+          grad.addColorStop(1, '#05070a');
+        }
 
         vCtx.fillStyle = grad;
         vCtx.fillRect(bx, by, barWidth, bh);
@@ -2812,7 +2843,9 @@
         vCtx.lineTo(startX + x, waveY + oscOffset);
       }
 
-      vCtx.strokeStyle = isAmbienceActive ? waveActiveColor : 'rgba(230, 237, 241, 0.2)';
+      vCtx.strokeStyle = isAmbienceActive
+        ? waveActiveColor
+        : (isBatTheme ? 'rgba(230, 237, 241, 0.2)' : 'rgba(13, 15, 18, 0.28)');
       vCtx.lineWidth = 1.2;
       vCtx.stroke();
     };
@@ -3017,7 +3050,7 @@
         aCtx.moveTo(em.x + em.radius, em.y);
         aCtx.arc(em.x, em.y, em.radius, 0, Math.PI * 2);
       }
-      aCtx.fillStyle = isBatTheme ? 'rgba(255, 42, 42, 0.45)' : 'rgba(56, 189, 248, 0.38)';
+      aCtx.fillStyle = isBatTheme ? 'rgba(255, 42, 42, 0.45)' : 'rgba(0, 113, 227, 0.30)';
       aCtx.fill();
     };
 
@@ -3066,7 +3099,7 @@
     document.addEventListener('visibilitychange', syncArkhamVFX);
     window.addEventListener('motionchange', syncArkhamVFX);
     window.addEventListener('realityModeChange', () => {
-      if (!vfxRaf && !document.hidden && !vfxPausedByStage) drawArkhamVFXFrame(performance.now());
+      if (!vfxRaf && !document.hidden) drawArkhamVFXFrame(performance.now());
     });
     syncArkhamVFX();
   }
@@ -3552,7 +3585,7 @@
         id: 'teardown-orbit',
         badge: 'STEP 3 OF 3',
         title: 'Interactive 3D Teardown & 360° Orbit',
-        desc: 'Switch ON <strong>360° ORBIT</strong> to unlock free 3D rotation! Drag to rotate, mouse wheel or spread/pinch to zoom in/out, and click 01–04 to morph shapes in 360° view.',
+        desc: 'Switch ON <strong>360° ORBIT</strong> to unlock free 3D rotation! Drag to rotate, Ctrl/⌘+wheel or spread/pinch to zoom, and click 01–04 to morph shapes. Plain scroll / swipe still moves on to the rest of the page.',
         targetSelector: '#teardown-orbit-toggle',
         arrowDir: 'bottom',
         jump: () => {
@@ -3754,7 +3787,7 @@
         const step = tourSteps[currentStepIndex];
         if (step && typeof step.jump === 'function') {
           step.jump();
-          if (window.wayneAudio) window.wayneAudio.play('action');
+          if (window.wayneAudio) window.wayneAudio.play('lock');
         }
       });
     }
@@ -3833,4 +3866,109 @@
 
   if (reduceQuery.addEventListener) reduceQuery.addEventListener('change', onReduceChange);
   else reduceQuery.addListener(onReduceChange);
+
+  /* ----------------------------------------------------------------------
+     Back to top — the #top anchor points at the fixed header, so the router
+     resolved it to the current position. Scroll the document itself to 0.
+  ---------------------------------------------------------------------- */
+  /* ----------------------------------------------------------------------
+     Drawer shortcut to the soundtrack drawer (phones hide the edge handle)
+  ---------------------------------------------------------------------- */
+  document.querySelectorAll('[data-open-soundtrack]').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      if (root.classList.contains('nav-open') || menuOpen) {
+        closeMenu({ restoreFocus: false });
+      }
+      openSoundtrackDrawer();
+    });
+  });
+
+  let topScrollRaf = 0;
+  const topLinks = document.querySelectorAll('a[href="#top"], [data-scroll-top]');
+  topLinks.forEach((link) => {
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      const lenis = window.M4Lenis;
+      const startY = window.scrollY || window.pageYOffset || 0;
+
+      const finishRouteReset = () => {
+        if (window.ScrollTrigger && typeof window.ScrollTrigger.update === 'function') {
+          window.ScrollTrigger.update();
+        }
+        window.dispatchEvent(new Event('scroll'));
+        if (window.M4Router) {
+          window.M4Router.navigate({ section: null, scene: null, step: null, component: null }, { replace: true, emitChange: false, source: 'top' });
+        } else if (window.history.replaceState) {
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+      };
+
+      const syncLenisPos = (y) => {
+        if (!lenis) return;
+        if (typeof lenis.scrollTo === 'function') lenis.scrollTo(y, { immediate: true });
+        try {
+          if ('targetScroll' in lenis) lenis.targetScroll = y;
+        } catch (err) {}
+      };
+
+      if (topScrollRaf) {
+        cancelAnimationFrame(topScrollRaf);
+        topScrollRaf = 0;
+      }
+
+      if (startY <= 2 || prefersReducedMotion() || !motionEnabled) {
+        window.scrollTo(0, 0);
+        syncLenisPos(0);
+        finishRouteReset();
+        return;
+      }
+
+      if (lenis && typeof lenis.stop === 'function') lenis.stop();
+      const duration = 720;
+      const startTime = performance.now();
+      let cancelled = false;
+
+      const cancelOnUserInput = () => {
+        cancelled = true;
+        if (topScrollRaf) {
+          cancelAnimationFrame(topScrollRaf);
+          topScrollRaf = 0;
+        }
+        window.removeEventListener('wheel', cancelOnUserInput);
+        window.removeEventListener('touchstart', cancelOnUserInput);
+        syncLenisPos(window.scrollY || 0);
+        if (lenis && typeof lenis.start === 'function') lenis.start();
+      };
+
+      window.addEventListener('wheel', cancelOnUserInput, { passive: true, once: true });
+      window.addEventListener('touchstart', cancelOnUserInput, { passive: true, once: true });
+
+      const step = (now) => {
+        if (cancelled) return;
+        const t = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const y = Math.round(startY * (1 - eased));
+        window.scrollTo(0, y);
+        syncLenisPos(y);
+        if (window.ScrollTrigger && typeof window.ScrollTrigger.update === 'function') {
+          window.ScrollTrigger.update();
+        }
+
+        if (t < 1) {
+          topScrollRaf = requestAnimationFrame(step);
+        } else {
+          topScrollRaf = 0;
+          window.removeEventListener('wheel', cancelOnUserInput);
+          window.removeEventListener('touchstart', cancelOnUserInput);
+          window.scrollTo(0, 0);
+          syncLenisPos(0);
+          if (lenis && typeof lenis.start === 'function') lenis.start();
+          finishRouteReset();
+        }
+      };
+
+      topScrollRaf = requestAnimationFrame(step);
+    });
+  });
 })();

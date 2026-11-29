@@ -190,6 +190,40 @@
     return Array.from(document.querySelectorAll('.wayne-cli-output'));
   }
 
+  // Only let Lenis skip page scrolling while the terminal actually has
+  // somewhere to scroll. Empty/short output hands the wheel/touch back to the page.
+  function syncOutputScrollCapture(el) {
+    let lastTouchY = 0;
+
+    const update = (delta) => {
+      const scrollable = el.scrollHeight > el.clientHeight + 1;
+      if (!scrollable) {
+        el.removeAttribute('data-lenis-prevent');
+        return;
+      }
+      const atTop = el.scrollTop <= 0;
+      const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+      const needsScroll = delta > 0 ? !atBottom : delta < 0 ? !atTop : true;
+      if (needsScroll) el.setAttribute('data-lenis-prevent', '');
+      else el.removeAttribute('data-lenis-prevent');
+    };
+
+    el.addEventListener('wheel', (e) => update(e.deltaY), { capture: true, passive: true });
+    el.addEventListener('touchstart', (e) => {
+      lastTouchY = e.touches[0]?.clientY || 0;
+    }, { capture: true, passive: true });
+    el.addEventListener('touchmove', (e) => {
+      const y = e.touches[0]?.clientY || lastTouchY;
+      update(lastTouchY - y);
+      lastTouchY = y;
+    }, { capture: true, passive: true });
+    el.addEventListener('touchend', () => el.removeAttribute('data-lenis-prevent'), { capture: true, passive: true });
+  }
+
+  function initOutputScrollCapture() {
+    getOutputs().forEach(syncOutputScrollCapture);
+  }
+
   function scrollOutputsToBottom() {
     getOutputs().forEach((el) => {
       el.scrollTop = el.scrollHeight;
@@ -260,7 +294,9 @@
         '  specs      — Compare The Scout, Operative & Batcomputer M4 Air profiles',
         '  thermal    — 2.0s live host hardware & thermal capacity diagnostic',
         '  batmobile  — Engage Batcomputer Mode (5,400 RPM, Signal Red #FF2A2A)',
-        '  apple      — Restore Day/Apple Mode (0 dB, Ice Blue #38BDF8)',
+        '  apple      — Restore Apple Mode (0 dB, Apple Blue #0071E3)',
+        '  solid      — Switch 3D view to solid shell',
+        '  xray       — Switch 3D view to skeleton / x-ray',
         '  deploy     — Inspect Draco GLB + GSAP + Surge Edge architecture',
         '  scene <s>  — rest | xdr | teardown | edge',
         '  inspect id — m4-die | cad-array | retina-panel | chassis',
@@ -279,7 +315,7 @@
           'DISPLAY BUS: 2x 6K RETINA @ 120 GB/S',
           '16-CORE NEURAL ENGINE // DECRYPTING',
           'ZERO DROPPED FRAMES // SIGNAL LOCK'
-        ], '#38BDF8');
+        ], '#0071E3');
       }
       streamLines([
         { text: '>>> CLOCKTOWER UPLINK ESTABLISHED // OPERATOR: ORACLE', cls: 'cli-line cli-line--accent' },
@@ -299,7 +335,7 @@
           `ACOUSTIC STATE: ${rpm}`,
           'UNIFIED BUS: 120 GB/S // 32 GB MAX',
           'REQUISITION: LUCIUS FOX // R&D'
-        ], isBat ? '#FF2A2A' : '#38BDF8');
+        ], isBat ? '#FF2A2A' : '#0071E3');
       }
       streamLines([
         { text: 'WAYNE APPLIED SCIENCES // SUB-LEVEL 04 SCHEMATIC:', cls: 'cli-line cli-line--accent' },
@@ -375,16 +411,19 @@
       }
 
       if (window.macbookBridge) {
+        const viewLine = document.documentElement.getAttribute('data-view') === 'solid'
+          ? '3D VIEW: SOLID SHELL'
+          : '3D VIEW: X-RAY SKELETON';
         window.macbookBridge.pushScreenEvent('APPLE // 0 DB', [
-          'DAY MODE // ICE BLUE #38BDF8',
-          '3D WIREFRAME CAD: STANDBY',
+          'APPLE MODE // APPLE BLUE #0071E3',
+          viewLine,
           'ACOUSTICS: 0 DB FANLESS STEALTH',
           'EXECUTIVE COVER NOMINAL'
-        ], '#38BDF8');
+        ], '#0071E3');
       }
 
       streamLines([
-        { text: '  [OK] DAY / APPLE MODE RESTORED (#38BDF8 ICE BLUE)', cls: 'cli-line cli-line--accent' },
+        { text: '  [OK] APPLE MODE RESTORED (#0071E3 APPLE BLUE)', cls: 'cli-line cli-line--accent' },
         '  [OK] FANLESS STEALTH COVER RESTORED (0 dB)'
       ], 50);
     },
@@ -505,7 +544,7 @@
         window.macbookBridge.pushScreenEvent('DEPLOY', [
           'STACK: HTML5 + THREE.JS + GSAP + LENIS',
           'ASSET: DRACO GLB + PROCEDURAL CORE',
-          'HOST : M4-AFTERDARK.SURGE.SH',
+          'HOST : MAC4.EMBARKO.APP',
           'URL  : EMBARKO.AI/CHALLENGE'
         ]);
       }
@@ -513,7 +552,7 @@
         { text: 'DEPLOYMENT ARCHITECTURE // M4 AFTER DARK:', cls: 'cli-line cli-line--accent' },
         '  STACK   : Static HTML5 + Three.js r128 WebGL + GSAP ScrollTrigger + Lenis',
         '  ASSET   : Draco-compressed GLB (macbook_air_m4.glb) + procedural M4 core',
-        '  TARGET  : m4-afterdark.surge.sh (Surge CDN static edge build)',
+        '  TARGET  : https://mac4.embarko.app (Embarko Edge)',
         {
           html: '  CHALLENGE: <a href="https://embarko.ai/challenge" target="_blank" rel="noopener noreferrer" class="cli-link">https://embarko.ai/challenge ↗</a>',
           cls: 'cli-line'
@@ -597,6 +636,29 @@
       ], 40);
     },
 
+    solid() {
+      COMMANDS.view('solid');
+    },
+
+    xray() {
+      COMMANDS.view('skeleton');
+    },
+
+    view(name) {
+      const next = String(name || '').toLowerCase();
+      if (next !== 'solid' && next !== 'xray' && next !== 'skeleton') {
+        appendLine('ERR: VIEW MUST BE solid | xray', 'cli-line cli-line--warn');
+        return;
+      }
+      const normalized = next === 'solid' ? 'solid' : 'skeleton';
+      if (window.RealitySwitch) {
+        window.RealitySwitch.setView(normalized);
+      }
+      streamLines([
+        { text: `>>> 3D VIEW: ${normalized === 'solid' ? 'SOLID SHELL' : 'X-RAY SKELETON'}`, cls: 'cli-line cli-line--accent' }
+      ], 40);
+    },
+
     share() {
       const url = window.location.href;
       const done = () => streamLines([
@@ -671,6 +733,7 @@
   function init() {
     hostSpecs.gpu = detectGPU();
     syncTelemetryDrawer();
+    initOutputScrollCapture();
 
     measureRefreshRate().then((hz) => {
       hostSpecs.hz = hz;

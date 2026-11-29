@@ -4,7 +4,7 @@
 ## Overview
 - Project: M4 After Dark
 - Creator: Jonah George Nishant
-- Platform URL: https://after-dark-fawn.vercel.app/
+- Platform URL: https://mac4.embarko.app/
 - Core Hardware: Apple M4 (10-core CPU, 10-core GPU, 16-core Neural Engine, 120 GB/s memory bandwidth, 0 dB fanless 1.13 cm unibody)
 - Concept: Batman / Arkham-inspired terminal aesthetic, live canvas atmospheric snowfall and ash ember simulation, typography in Instrument Sans and Geist Mono.
 

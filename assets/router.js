@@ -5,6 +5,7 @@
   const ROUTE = CFG.router || {};
   const profileParam = ROUTE.profileParam || 'workload';
   const modeParam = ROUTE.modeParam || 'mode';
+  const viewParam = ROUTE.viewParam || 'view';
   const listeners = new Set();
 
   const aliases = {
@@ -22,12 +23,14 @@
     const params = new URLSearchParams(window.location.search);
     const rawProfile = params.get(profileParam);
     const rawMode = params.get(modeParam);
+    const rawView = params.get(viewParam);
 
     const route = {
       profile: Object.prototype.hasOwnProperty.call(CFG.profiles, rawProfile)
         ? rawProfile
         : CFG.defaultProfile,
       mode: rawMode === 'batcomputer' ? 'batcomputer' : 'apple',
+      view: (rawView === 'skeleton' || rawView === 'xray') ? 'skeleton' : 'solid',
       section: null,
       scene: null,
       step: null,
@@ -76,6 +79,12 @@
       url.searchParams.set(modeParam, 'batcomputer');
     } else {
       url.searchParams.delete(modeParam);
+    }
+
+    if (route.view === 'skeleton') {
+      url.searchParams.set(viewParam, 'skeleton');
+    } else {
+      url.searchParams.delete(viewParam);
     }
 
     if (route.component) {
